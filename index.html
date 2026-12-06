@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Rateio Fácil — Acerto de Contas em Grupo</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .tab-active {
+            border-bottom: 2px solid #059669;
+            color: #059669;
+            font-weight: 700;
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Toast de aviso -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span id="toast-message"></span>
+        </div>
+    </div>
+
+    <!-- Modal de Confirmação -->
+    <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar</h3>
+            <p id="confirm-desc" class="text-sm text-slate-600 mb-6"></p>
+            <div class="flex justify-end gap-2.5">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+                <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">Confirmar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Participante -->
+    <div id="person-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100">
+                <h3 id="person-modal-title" class="text-lg font-bold text-slate-900">Novo Participante</h3>
+                <button type="button" onclick="closePersonModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSavePerson(event)" class="pt-4 space-y-4">
+                <input type="hidden" id="person-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome *</label>
+                    <input type="text" id="person-name-input" required placeholder="Ex: Luís, Felipe, Anne..."
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1">Chave PIX (opcional)</label>
+                    <input type="text" id="person-pix-input" placeholder="CPF, telefone, e-mail ou chave aleatória"
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                </div>
+                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
+                    <button type="button" onclick="closePersonModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Salvar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal Notinha -->
+    <div id="expense-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 my-auto max-h-[90vh] flex flex-col">
+            <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
+                <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900">Nova Notinha</h3>
+                <button type="button" onclick="closeExpenseModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <form onsubmit="handleSaveExpense(event)" class="flex-1 overflow-y-auto py-4 space-y-4">
+                <input type="hidden" id="expense-id">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Notinha *</label>
+                        <input type="text" id="expense-title" required placeholder="Ex: Churrasco, Mercado, Uber..."
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1">Quem pagou? *</label>
+                        <select id="expense-payer" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"></select>
+                    </div>
+                </div>
+                <div class="space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Divisão dos Itens</span>
+                        <button type="button" onclick="addExpenseItemRow()" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg">
+                            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                            Item à Parte
+                        </button>
+                    </div>
+                    <div id="expense-items-container" class="space-y-3"></div>
+                </div>
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-between shrink-0">
+                    <div class="text-sm text-slate-600">
+                        Total: <strong id="modal-expense-total" class="text-lg font-extrabold text-slate-900">R$ 0,00</strong>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="button" onclick="closeExpenseModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
+                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Salvar Notinha</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Cabeçalho -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <input type="text" id="event-title" value="Rateio da Galera" onchange="saveEventTitle(this.value)"
+                            class="font-bold text-lg sm:text-xl text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-emerald-500 focus:outline-none px-1 -ml-1 rounded">
+                        <div class="flex flex-wrap items-center gap-2 mt-0.5">
+                            <span id="sync-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
+                                <span class="w-2 h-2 rounded-full bg-amber-400"></span>
+                                <span>Modo Link / Local</span>
+                            </span>
+                            <span id="room-code-label" class="text-[11px] font-mono text-slate-500"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-2">
+                    <button type="button" onclick="createNewRoom()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+                        <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+                        Nova Sala
+                    </button>
+                    <button type="button" onclick="copyShareableLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                        <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
+                        Copiar Link
+                    </button>
+                    <button type="button" onclick="copyWhatsAppSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                        <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
+                        WhatsApp
+                    </button>
+                    <button type="button" onclick="confirmClearAll()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        Limpar
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-100">
+                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
+                    <span class="text-xs text-slate-500 block">Total Gasto</span>
+                    <span id="kpi-total" class="text-base sm:text-xl font-extrabold text-slate-900">R$ 0,00</span>
+                </div>
+                <div class="bg-indigo-50/60 rounded-xl p-3 border border-indigo-100">
+                    <span class="text-xs text-indigo-700 block">Participantes</span>
+                    <span id="kpi-people" class="text-base sm:text-xl font-extrabold text-indigo-950">0 pessoas</span>
+                </div>
+                <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-100">
+                    <span class="text-xs text-emerald-700 block">Acertos Diretos</span>
+                    <span id="kpi-transfers" class="text-base sm:text-xl font-extrabold text-emerald-700">0 acertos</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="flex lg:hidden border-t border-slate-200 bg-slate-50">
+            <button type="button" onclick="switchMobileTab('people')" id="tab-btn-people" class="flex-1 py-3 text-xs font-medium text-slate-600 text-center tab-active">
+                1. Pessoas (<span id="mobile-count-people">0</span>)
+            </button>
+            <button type="button" onclick="switchMobileTab('expenses')" id="tab-btn-expenses" class="flex-1 py-3 text-xs font-medium text-slate-600 text-center">
+                2. Notinhas (<span id="mobile-count-expenses">0</span>)
+            </button>
+            <button type="button" onclick="switchMobileTab('settlement')" id="tab-btn-settlement" class="flex-1 py-3 text-xs font-medium text-slate-600 text-center">
+                3. Acerto PIX
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <section id="section-people" class="lg:col-span-4 bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+                        Participantes
+                    </h2>
+                    <button type="button" onclick="openPersonModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition">
+                        + Pessoa
+                    </button>
+                </div>
+                <div id="people-list" class="space-y-2.5"></div>
+            </section>
+
+            <section id="section-expenses" class="lg:col-span-4 hidden lg:block bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                        <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-600"></i>
+                        Notinhas
+                    </h2>
+                    <button type="button" onclick="openExpenseModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition">
+                        + Notinha
+                    </button>
+                </div>
+                <div id="expenses-list" class="space-y-3"></div>
+            </section>
+
+            <section id="section-settlement" class="lg:col-span-4 hidden lg:block bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+                <h2 class="font-bold text-slate-900 flex items-center gap-2 mb-2">
+                    <i data-lucide="arrow-left-right" class="w-5 h-5 text-emerald-600"></i>
+                    Quem Paga Quem
+                </h2>
+                <p class="text-xs text-slate-500 mb-3">Acertos diretos por notinha, com chave PIX para copiar.</p>
+                <select id="settlement-filter" onchange="renderSettlements()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 mb-3">
+                    <option value="ALL">Todos os participantes</option>
+                </select>
+                <div id="settlements-list" class="space-y-3"></div>
+            </section>
+        </div>
+    </main>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Preencha aqui apenas quando quiser conectar ao seu Firestore do Firebase.
+        // Enquanto estiver vazio, funciona via Link (#data=...) e navegador (localStorage).
+        const FIREBASE_CONFIG = {
+            apiKey: "",
+            authDomain: "",
+            projectId: "",
+            storageBucket: "",
+            messagingSenderId: "",
+            appId: ""
+        };
+
+        let db = null;
+        let roomId = '';
+        let unsubscribeRoom = null;
+        let onlineMode = false;
+        let isApplyingRemote = false;
+        let confirmCallback = null;
+
+        let state = {
+            title: 'Rateio da Galera',
+            people: [],
+            expenses: [],
+            updatedAt: 0
+        };
+
+        function genId(prefix = 'id') {
+            return prefix + '_' + Math.random().toString(36).substring(2, 9);
+        }
+
+        function formatBRL(v) {
+            return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        }
+
+        function escapeHtml(str) {
+            const div = document.createElement('div');
+            div.textContent = str == null ? '' : String(str);
+            return div.innerHTML;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const label = document.getElementById('toast-message');
+            if (!toast || !label) return;
+            label.textContent = msg;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 2800);
+        }
+
+        function copyText(text, okMsg = 'Copiado!') {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+            } else {
+                fallbackCopy(text, okMsg);
+            }
+        }
+
+        function fallbackCopy(text, okMsg) {
+            const ta = document.createElement('textarea');
+            ta.value = text;
+            ta.style.position = 'fixed';
+            ta.style.left = '-9999px';
+            document.body.appendChild(ta);
+            ta.select();
+            try {
+                document.execCommand('copy');
+                showToast(okMsg);
+            } catch (e) {
+                showToast('Não foi possível copiar.');
+            }
+            document.body.removeChild(ta);
+        }
+
+        function getOrCreateRoomId() {
+            let sala = '';
+            try {
+                const u = new URL(window.location.href);
+                sala = (u.searchParams.get('sala') || '').trim();
+            } catch (e) {}
+            if (!sala) {
+                try {
+                    sala = (localStorage.getItem('rateio_github_room') || '').trim();
+                } catch (e) {}
+            }
+            if (!sala) {
+                sala = 'sala-' + Math.random().toString(36).substring(2, 8);
+            }
+            sala = sala.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 36) || 'sala-padrao';
+            try {
+                localStorage.setItem('rateio_github_room', sala);
+                const u = new URL(window.location.href);
+                u.searchParams.set('sala', sala);
+                window.history.replaceState(null, '', u.toString());
+            } catch (e) {}
+            return sala;
+        }
+
+        function encodeState(obj) {
+            const json = JSON.stringify({
+                title: obj.title,
+                people: obj.people,
+                expenses: obj.expenses,
+                updatedAt: obj.updatedAt || Date.now()
+            });
+            const bytes = new TextEncoder().encode(json);
+            let bin = '';
+            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeState(encoded) {
+            if (!encoded) return null;
+            let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+            while (b64.length % 4) b64 += '=';
+            const bin = atob(b64);
+            const bytes = new Uint8Array(bin.length);
+            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            const parsed = JSON.parse(new TextDecoder().decode(bytes));
+            if (!parsed || typeof parsed !== 'object') return null;
+            return {
+                title: typeof parsed.title === 'string' && parsed.title.trim() ? parsed.title.trim() : 'Rateio da Galera',
+                people: Array.isArray(parsed.people) ? parsed.people : [],
+                expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+                updatedAt: typeof parsed.updatedAt === 'number' ? parsed.updatedAt : 0
+            };
+        }
+
+        function loadInitialData() {
+            const hash = (window.location.hash || '').replace(/^#/, '');
+            if (hash) {
+                const params = new URLSearchParams(hash);
+                const rawData = params.get('data');
+                if (rawData) {
+                    try {
+                        const decoded = decodeState(rawData);
+                        if (decoded) {
+                            state = decoded;
+                            localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
+                            return;
+                        }
+                    } catch (e) {}
+                }
+            }
+            try {
+                const saved = localStorage.getItem(`rateio_github_${roomId}`);
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (parsed && typeof parsed === 'object') {
+                        state = {
+                            title: parsed.title || 'Rateio da Galera',
+                            people: Array.isArray(parsed.people) ? parsed.people : [],
+                            expenses: Array.isArray(parsed.expenses) ? parsed.expenses : [],
+                            updatedAt: Number(parsed.updatedAt) || 0
+                        };
+                    }
+                }
+            } catch (e) {}
+        }
+
+        function updateBadge() {
+            const badge = document.getElementById('sync-status-badge');
+            const roomLbl = document.getElementById('room-code-label');
+            if (roomLbl) roomLbl.textContent = `#${roomId}`;
+            if (!badge) return;
+            if (onlineMode) {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Online ao vivo (Firebase)</span>`;
+            } else {
+                badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200';
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Modo Link / Navegador</span>`;
+            }
+        }
+
+        async function saveState() {
+            state.updatedAt = Date.now();
+            try {
+                localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
+                const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
+                if (hasContent) {
+                    const nextHash = `#data=${encodeURIComponent(encodeState(state))}`;
+                    if (window.location.hash !== nextHash) {
+                        window.history.replaceState(null, '', nextHash);
+                    }
+                }
+            } catch (e) {}
+
+            if (onlineMode && db && !isApplyingRemote) {
+                try {
+                    const ref = doc(db, 'rateio_rooms', roomId);
+                    await setDoc(ref, {
+                        title: state.title,
+                        people: state.people,
+                        expenses: state.expenses,
+                        updatedAt: state.updatedAt
+                    });
+                } catch (e) {
+                    console.warn('Falha ao gravar no Firestore:', e);
+                }
+            }
+        }
+
+        async function connectFirebaseIfConfigured() {
+            if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
+                onlineMode = false;
+                updateBadge();
+                return;
+            }
+            try {
+                const app = initializeApp(FIREBASE_CONFIG);
+                const auth = getAuth(app);
+                await signInAnonymously(auth);
+                db = getFirestore(app);
+                onlineMode = true;
+                updateBadge();
+
+                if (typeof unsubscribeRoom === 'function') unsubscribeRoom();
+                const ref = doc(db, 'rateio_rooms', roomId);
+                unsubscribeRoom = onSnapshot(ref, (snap) => {
+                    if (!snap.exists()) {
+                        if (state.people.length > 0 || state.expenses.length > 0) {
+                            saveState();
+                        }
+                        return;
+                    }
+                    const remote = snap.data();
+                    if (!remote) return;
+                    const remoteUpdated = Number(remote.updatedAt) || 0;
+                    if (remoteUpdated > (state.updatedAt || 0)) {
+                        isApplyingRemote = true;
+                        state = {
+                            title: remote.title || 'Rateio da Galera',
+                            people: Array.isArray(remote.people) ? remote.people : [],
+                            expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
+                            updatedAt: remoteUpdated
+                        };
+                        localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
+                        renderAll();
+                        isApplyingRemote = false;
+                    }
+                });
+            } catch (e) {
+                console.warn('Firebase não conectado, mantendo modo Link/Navegador:', e);
+                onlineMode = false;
+                updateBadge();
+            }
+        }
+
+        function getPerson(id) {
+            return state.people.find(p => p.id === id) || null;
+        }
+
+        function getPersonName(id) {
+            const p = getPerson(id);
+            return p ? p.name : 'Alguém';
+        }
+
+        function getPersonPix(id) {
+            const p = getPerson(id);
+            return p && p.pix ? p.pix.trim() : '';
+        }
+
+        function calculateSettlements() {
+            const paidMap = {};
+            const consumedMap = {};
+            const directMap = {};
+            let totalSpent = 0;
+
+            state.people.forEach(p => {
+                paidMap[p.id] = 0;
+                consumedMap[p.id] = 0;
+            });
+
+            state.expenses.forEach(exp => {
+                const payerId = exp.payerId;
+                if (!(payerId in paidMap)) paidMap[payerId] = 0;
+                if (!(payerId in consumedMap)) consumedMap[payerId] = 0;
+
+                (exp.items || []).forEach(item => {
+                    const amount = parseFloat(item.amount) || 0;
+                    if (amount <= 0) return;
+                    totalSpent += amount;
+                    paidMap[payerId] += amount;
+
+                    const participants = (item.participants || []).filter(pid => getPerson(pid));
+                    if (participants.length === 0) return;
+
+                    const share = amount / participants.length;
+                    participants.forEach(pid => {
+                        if (!(pid in consumedMap)) consumedMap[pid] = 0;
+                        consumedMap[pid] += share;
+
+                        if (pid !== payerId) {
+                            const key = `${pid}->${payerId}`;
+                            if (!directMap[key]) {
+                                directMap[key] = { from: pid, to: payerId, amount: 0, reasons: [] };
+                            }
+                            directMap[key].amount += share;
+                            directMap[key].reasons.push(`${exp.title} (${item.desc || 'geral'})`);
+                        }
+                    });
+                });
+            });
+
+            const transfers = Object.values(directMap).filter(t => t.amount > 0.009);
+            return { totalSpent, paidMap, consumedMap, transfers };
+        }
+
+        function renderAll() {
+            const titleInput = document.getElementById('event-title');
+            if (titleInput && document.activeElement !== titleInput) {
+                titleInput.value = state.title;
+            }
+
+            const { totalSpent, paidMap, consumedMap, transfers } = calculateSettlements();
+            document.getElementById('kpi-total').textContent = formatBRL(totalSpent);
+            document.getElementById('kpi-people').textContent = `${state.people.length} ${state.people.length === 1 ? 'pessoa' : 'pessoas'}`;
+            document.getElementById('kpi-transfers').textContent = `${transfers.length} ${transfers.length === 1 ? 'acerto' : 'acertos'}`;
+            document.getElementById('mobile-count-people').textContent = state.people.length;
+            document.getElementById('mobile-count-expenses').textContent = state.expenses.length;
+
+            renderPeople(paidMap, consumedMap);
+            renderExpenses();
+            renderFilterOptions();
+            renderSettlements(transfers);
+
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderPeople(paidMap, consumedMap) {
+            const el = document.getElementById('people-list');
+            if (state.people.length === 0) {
+                el.innerHTML = `<div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Nenhuma pessoa ainda. Clique em <strong>+ Pessoa</strong> para começar.</div>`;
+                return;
+            }
+            el.innerHTML = state.people.map(p => {
+                const net = (paidMap[p.id] || 0) - (consumedMap[p.id] || 0);
+                let tag = `<span class="text-[11px] font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">Quitado</span>`;
+                if (net > 0.009) tag = `<span class="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md">Recebe ${formatBRL(net)}</span>`;
+                else if (net < -0.009) tag = `<span class="text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md">Paga ${formatBRL(Math.abs(net))}</span>`;
+
+                return `
+                    <div class="p-3 rounded-xl border border-slate-200 bg-white">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="min-w-0">
+                                <p class="font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</p>
+                                <p class="text-[11px] text-slate-400 truncate">${p.pix ? 'PIX: ' + escapeHtml(p.pix) : 'Sem PIX'}</p>
+                            </div>
+                            <div class="flex items-center gap-1 shrink-0">
+                                <button type="button" onclick="openPersonModal('${p.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                <button type="button" onclick="deletePerson('${p.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                        <div class="mt-2 pt-2 border-t border-slate-100 flex justify-end">${tag}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderExpenses() {
+            const el = document.getElementById('expenses-list');
+            if (state.expenses.length === 0) {
+                el.innerHTML = `<div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Nenhuma notinha ainda. Clique em <strong>+ Notinha</strong>.</div>`;
+                return;
+            }
+            el.innerHTML = state.expenses.map(exp => {
+                const total = (exp.items || []).reduce((s, it) => s + (parseFloat(it.amount) || 0), 0);
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="min-w-0">
+                                <h3 class="font-bold text-sm text-slate-900 truncate">${escapeHtml(exp.title)}</h3>
+                                <p class="text-xs text-slate-500">Pago por <strong class="text-emerald-700">${escapeHtml(getPersonName(exp.payerId))}</strong></p>
+                            </div>
+                            <div class="flex items-center gap-1.5 shrink-0">
+                                <span class="font-extrabold text-sm bg-slate-100 px-2.5 py-1 rounded-lg">${formatBRL(total)}</span>
+                                <button type="button" onclick="openExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
+                                <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderFilterOptions() {
+            const sel = document.getElementById('settlement-filter');
+            if (!sel) return;
+            const prev = sel.value;
+            sel.innerHTML = `<option value="ALL">Todos os participantes</option>` +
+                state.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+            sel.value = state.people.some(p => p.id === prev) ? prev : 'ALL';
+        }
+
+        function renderSettlements(precomputed = null) {
+            const transfers = precomputed || calculateSettlements().transfers;
+            const filter = document.getElementById('settlement-filter').value;
+            const el = document.getElementById('settlements-list');
+            const list = filter === 'ALL' ? transfers : transfers.filter(t => t.from === filter || t.to === filter);
+
+            if (list.length === 0) {
+                el.innerHTML = `<div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Nenhum pagamento pendente.</div>`;
+                return;
+            }
+
+            el.innerHTML = list.map(t => {
+                const pix = getPersonPix(t.to);
+                const toName = getPersonName(t.to);
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="text-sm font-bold text-slate-800">${escapeHtml(getPersonName(t.from))} → ${escapeHtml(toName)}</span>
+                            <span class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">${formatBRL(t.amount)}</span>
+                        </div>
+                        <p class="text-[11px] text-slate-500">${escapeHtml(t.reasons.join(' • '))}</p>
+                        ${pix ? `
+                            <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs">
+                                <span class="truncate font-semibold text-amber-900">PIX: ${escapeHtml(pix)}</span>
+                                <button type="button" onclick="copyText('${escapeHtml(pix).replace(/'/g, "\\'")}', 'PIX de ${escapeHtml(toName).replace(/'/g, "\\'")} copiado!')"
+                                    class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shrink-0">Copiar</button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function openConfirm(title, desc, fn) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            confirmCallback = fn;
+            const m = document.getElementById('confirm-modal');
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+        }
+
+        function closeConfirmModal() {
+            const m = document.getElementById('confirm-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+            confirmCallback = null;
+        }
+
+        document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+            if (typeof confirmCallback === 'function') confirmCallback();
+            closeConfirmModal();
+        });
+
+        function saveEventTitle(val) {
+            state.title = (val || '').trim() || 'Rateio da Galera';
+            saveState();
+            renderAll();
+        }
+
+        function openPersonModal(id = null) {
+            const m = document.getElementById('person-modal');
+            document.getElementById('person-modal-title').textContent = id ? 'Editar Participante' : 'Novo Participante';
+            document.getElementById('person-id').value = id || '';
+            const p = id ? getPerson(id) : null;
+            document.getElementById('person-name-input').value = p ? p.name : '';
+            document.getElementById('person-pix-input').value = p ? (p.pix || '') : '';
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closePersonModal() {
+            const m = document.getElementById('person-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        async function handleSavePerson(e) {
+            e.preventDefault();
+            const id = document.getElementById('person-id').value;
+            const name = document.getElementById('person-name-input').value.trim();
+            const pix = document.getElementById('person-pix-input').value.trim();
+            if (!name) return;
+
+            if (id) {
+                const idx = state.people.findIndex(p => p.id === id);
+                if (idx !== -1) state.people[idx] = { ...state.people[idx], name, pix };
+            } else {
+                state.people.push({ id: genId('p'), name, pix });
+            }
+            closePersonModal();
+            await saveState();
+            renderAll();
+            showToast('Participante salvo!');
+        }
+
+        function deletePerson(id) {
+            const p = getPerson(id);
+            if (!p) return;
+            openConfirm(`Remover ${p.name}?`, 'Ele será removido da lista e das divisões.', async () => {
+                state.people = state.people.filter(item => item.id !== id);
+                state.expenses = state.expenses
+                    .filter(exp => exp.payerId !== id)
+                    .map(exp => ({
+                        ...exp,
+                        items: (exp.items || []).map(it => ({
+                            ...it,
+                            participants: (it.participants || []).filter(pid => pid !== id)
+                        }))
+                    }));
+                await saveState();
+                renderAll();
+                showToast('Removido.');
+            });
+        }
+
+        function openExpenseModal(id = null) {
+            if (state.people.length === 0) {
+                showToast('Adicione pelo menos 1 pessoa primeiro.');
+                openPersonModal();
+                return;
+            }
+            const m = document.getElementById('expense-modal');
+            const payerSel = document.getElementById('expense-payer');
+            payerSel.innerHTML = state.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
+            const container = document.getElementById('expense-items-container');
+            container.innerHTML = '';
+
+            if (id) {
+                const exp = state.expenses.find(e => e.id === id);
+                if (!exp) return;
+                document.getElementById('expense-modal-title').textContent = 'Editar Notinha';
+                document.getElementById('expense-id').value = exp.id;
+                document.getElementById('expense-title').value = exp.title;
+                payerSel.value = exp.payerId;
+                (exp.items || []).forEach((it, i) => addExpenseItemRow(it.desc, it.amount, it.participants, i === 0));
+            } else {
+                document.getElementById('expense-modal-title').textContent = 'Nova Notinha';
+                document.getElementById('expense-id').value = '';
+                document.getElementById('expense-title').value = '';
+                payerSel.value = state.people[0].id;
+                addExpenseItemRow('Rateio geral', '', state.people.map(p => p.id), true);
+            }
+
+            updateModalTotal();
+            m.classList.remove('hidden');
+            m.classList.add('flex');
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function closeExpenseModal() {
+            const m = document.getElementById('expense-modal');
+            m.classList.add('hidden');
+            m.classList.remove('flex');
+        }
+
+        function addExpenseItemRow(desc = '', amount = '', selectedIds = null, isFirst = false) {
+            const container = document.getElementById('expense-items-container');
+            const rowId = genId('row');
+            const active = selectedIds || state.people.map(p => p.id);
+            const checks = state.people.map(p => `
+                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs cursor-pointer">
+                    <input type="checkbox" value="${p.id}" ${active.includes(p.id) ? 'checked' : ''} class="item-cb rounded text-emerald-600">
+                    <span>${escapeHtml(p.name)}</span>
+                </label>
+            `).join('');
+
+            const div = document.createElement('div');
+            div.id = rowId;
+            div.className = 'expense-row p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5';
+            div.innerHTML = `
+                <div class="flex flex-col sm:flex-row gap-2">
+                    <input type="text" value="${escapeHtml(desc)}" placeholder="Ex: Rateio geral ou item específico"
+                        class="item-desc flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
+                    <input type="number" step="0.01" min="0.01" required value="${amount}" placeholder="0,00" oninput="updateModalTotal()"
+                        class="item-amount w-full sm:w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
+                    ${!isFirst ? `<button type="button" onclick="document.getElementById('${rowId}').remove(); updateModalTotal();" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1.5">${checks}</div>
+            `;
+            container.appendChild(div);
+            if (window.lucide) lucide.createIcons();
+            updateModalTotal();
+        }
+
+        function updateModalTotal() {
+            let sum = 0;
+            document.querySelectorAll('.item-amount').forEach(inp => { sum += parseFloat(inp.value) || 0; });
+            document.getElementById('modal-expense-total').textContent = formatBRL(sum);
+        }
+
+        async function handleSaveExpense(e) {
+            e.preventDefault();
+            const id = document.getElementById('expense-id').value;
+            const title = document.getElementById('expense-title').value.trim();
+            const payerId = document.getElementById('expense-payer').value;
+            const items = [];
+            let missingPerson = false;
+
+            document.querySelectorAll('.expense-row').forEach(row => {
+                const desc = row.querySelector('.item-desc').value.trim() || 'Rateio geral';
+                const amount = parseFloat(row.querySelector('.item-amount').value) || 0;
+                const participants = Array.from(row.querySelectorAll('.item-cb:checked')).map(cb => cb.value);
+                if (amount > 0) {
+                    if (participants.length === 0) missingPerson = true;
+                    items.push({ desc, amount, participants });
+                }
+            });
+
+            if (missingPerson) {
+                showToast('Marque pelo menos 1 pessoa em cada item.');
+                return;
+            }
+            if (items.length === 0) return;
+
+            if (id) {
+                const idx = state.expenses.findIndex(x => x.id === id);
+                if (idx !== -1) state.expenses[idx] = { ...state.expenses[idx], title, payerId, items };
+            } else {
+                state.expenses.push({ id: genId('exp'), title, payerId, items });
+            }
+
+            closeExpenseModal();
+            await saveState();
+            renderAll();
+            showToast('Notinha salva!');
+        }
+
+        function deleteExpense(id) {
+            openConfirm('Excluir notinha?', 'Deseja apagar esta notinha?', async () => {
+                state.expenses = state.expenses.filter(x => x.id !== id);
+                await saveState();
+                renderAll();
+                showToast('Notinha excluída.');
+            });
+        }
+
+        async function createNewRoom() {
+            openConfirm('Criar nova sala?', 'Abre uma sala nova e limpa com um novo link.', async () => {
+                roomId = 'sala-' + Math.random().toString(36).substring(2, 8);
+                state = { title: 'Rateio da Galera', people: [], expenses: [], updatedAt: Date.now() };
+                localStorage.setItem('rateio_github_room', roomId);
+                const u = new URL(window.location.href);
+                u.searchParams.set('sala', roomId);
+                u.hash = '';
+                window.history.replaceState(null, '', u.toString());
+                await saveState();
+                await connectFirebaseIfConfigured();
+                updateBadge();
+                renderAll();
+                showToast('Nova sala criada!');
+            });
+        }
+
+        function copyShareableLink() {
+            const u = new URL(window.location.href);
+            u.searchParams.set('sala', roomId);
+            const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
+            u.hash = hasContent ? `data=${encodeURIComponent(encodeState(state))}` : '';
+            copyText(u.toString(), 'Link copiado!');
+        }
+
+        function copyWhatsAppSummary() {
+            const { totalSpent, transfers } = calculateSettlements();
+            let txt = `🧾 *${state.title.toUpperCase()}*\n💰 *Total:* ${formatBRL(totalSpent)}\n`;
+            if (transfers.length > 0) {
+                txt += `\n💸 *ACERTOS:*\n`;
+                transfers.forEach(t => {
+                    const pix = getPersonPix(t.to);
+                    txt += `• *${getPersonName(t.from)}* → *${getPersonName(t.to)}*: *${formatBRL(t.amount)}*${pix ? ` (PIX: \`${pix}\`)` : ''}\n`;
+                });
+            }
+            copyText(txt, 'Resumo copiado para o WhatsApp!');
+        }
+
+        function confirmClearAll() {
+            openConfirm('Limpar sala?', 'Apaga pessoas e notinhas desta sala.', async () => {
+                state = { title: 'Rateio da Galera', people: [], expenses: [], updatedAt: Date.now() };
+                await saveState();
+                renderAll();
+                showToast('Sala limpa!');
+            });
+        }
+
+        function switchMobileTab(tab) {
+            ['people', 'expenses', 'settlement'].forEach(k => {
+                document.getElementById(`section-${k}`).classList.toggle('hidden', k !== tab);
+                document.getElementById(`tab-btn-${k}`).classList.toggle('tab-active', k === tab);
+            });
+        }
+
+        window.copyText = copyText;
+        window.closeConfirmModal = closeConfirmModal;
+        window.saveEventTitle = saveEventTitle;
+        window.openPersonModal = openPersonModal;
+        window.closePersonModal = closePersonModal;
+        window.handleSavePerson = handleSavePerson;
+        window.deletePerson = deletePerson;
+        window.openExpenseModal = openExpenseModal;
+        window.closeExpenseModal = closeExpenseModal;
+        window.addExpenseItemRow = addExpenseItemRow;
+        window.updateModalTotal = updateModalTotal;
+        window.handleSaveExpense = handleSaveExpense;
+        window.deleteExpense = deleteExpense;
+        window.createNewRoom = createNewRoom;
+        window.copyShareableLink = copyShareableLink;
+        window.copyWhatsAppSummary = copyWhatsAppSummary;
+        window.confirmClearAll = confirmClearAll;
+        window.switchMobileTab = switchMobileTab;
+        window.renderSettlements = renderSettlements;
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            roomId = getOrCreateRoomId();
+            loadInitialData();
+            updateBadge();
+            renderAll();
+            await connectFirebaseIfConfigured();
+        });
+    </script>
+</body>
+</html>
