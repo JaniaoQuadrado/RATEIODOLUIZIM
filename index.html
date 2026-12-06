@@ -13,7 +13,17 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['Inter', 'sans-serif'] }
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                            900: '#064e3b'
+                        }
+                    }
                 }
             }
         };
@@ -22,6 +32,20 @@
         body {
             font-family: 'Inter', sans-serif;
             background-color: #f8fafc;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
         }
         .tab-active {
             border-bottom: 2px solid #059669;
@@ -32,115 +56,170 @@
 </head>
 <body class="text-slate-800 antialiased min-h-screen flex flex-col">
 
-    <!-- Toast de aviso -->
+    <!-- Notificação Toast Flutuante -->
     <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
-        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2.5 text-sm font-medium">
-            <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-            <span id="toast-message"></span>
+        <div class="bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 text-sm font-medium">
+            <i data-lucide="check-circle-2" class="w-5 h-5 text-emerald-400 shrink-0"></i>
+            <span id="toast-message">Mensagem aqui</span>
         </div>
     </div>
 
-    <!-- Modal de Confirmação -->
+    <!-- Modal de Confirmação Customizado -->
     <div id="confirm-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
-            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-2">Confirmar</h3>
-            <p id="confirm-desc" class="text-sm text-slate-600 mb-6"></p>
-            <div class="flex justify-end gap-2.5">
-                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
-                <button type="button" id="confirm-yes-btn" class="px-4 py-2 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition">Confirmar</button>
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-100">
+            <div class="flex items-center gap-3 text-amber-600 mb-3">
+                <div class="p-2 bg-amber-50 rounded-xl">
+                    <i data-lucide="alert-triangle" class="w-6 h-6"></i>
+                </div>
+                <h3 id="confirm-title" class="text-lg font-bold text-slate-900">Confirmar ação</h3>
+            </div>
+            <p id="confirm-desc" class="text-slate-600 text-sm mb-6 leading-relaxed">Tem certeza que deseja continuar?</p>
+            <div class="flex justify-end gap-3">
+                <button type="button" onclick="closeConfirmModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">Cancelar</button>
+                <button type="button" id="confirm-yes-btn" class="px-4 py-2.5 rounded-xl text-sm font-semibold bg-rose-600 text-white hover:bg-rose-700 transition shadow-xs">Sim, continuar</button>
             </div>
         </div>
     </div>
 
-    <!-- Modal Participante -->
+    <!-- Modal de Adicionar / Editar Participante com Chave PIX -->
     <div id="person-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4">
-        <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
+        <div class="bg-white rounded-2xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-slate-200">
             <div class="flex items-center justify-between pb-4 border-b border-slate-100">
-                <h3 id="person-modal-title" class="text-lg font-bold text-slate-900">Novo Participante</h3>
-                <button type="button" onclick="closePersonModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="person-modal-title" class="text-lg font-bold text-slate-900">Novo Participante</h3>
+                        <p class="text-xs text-slate-500">Cadastre o nome e a chave PIX para facilitar os acertos</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closePersonModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
+
             <form onsubmit="handleSavePerson(event)" class="pt-4 space-y-4">
                 <input type="hidden" id="person-id">
+
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Nome *</label>
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nome do Participante *</label>
                     <input type="text" id="person-name-input" required placeholder="Ex: Luís, Felipe, Anne..."
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
                 </div>
+
                 <div>
-                    <label class="block text-xs font-semibold text-slate-700 mb-1">Chave PIX (opcional)</label>
-                    <input type="text" id="person-pix-input" placeholder="CPF, telefone, e-mail ou chave aleatória"
-                        class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                    <label class="block text-xs font-semibold text-slate-700 mb-1.5">
+                        Chave PIX <span class="text-slate-400 font-normal">(opcional)</span>
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <i data-lucide="key-round" class="w-4 h-4"></i>
+                        </div>
+                        <input type="text" id="person-pix-input" placeholder="CPF, Celular, E-mail ou Chave Aleatória"
+                            class="w-full rounded-xl border border-slate-300 pl-10 pr-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500 transition">
+                    </div>
+                    <p class="text-[11px] text-slate-400 mt-1.5">Aparecerá nos cards de pagamento e no resumo do WhatsApp.</p>
                 </div>
-                <div class="pt-3 border-t border-slate-100 flex justify-end gap-2">
-                    <button type="button" onclick="closePersonModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
-                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Salvar</button>
+
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-end gap-2.5">
+                    <button type="button" onclick="closePersonModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                        Cancelar
+                    </button>
+                    <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition flex items-center gap-2">
+                        <i data-lucide="check" class="w-4 h-4"></i>
+                        Salvar Participante
+                    </button>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Modal Notinha -->
-    <div id="expense-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-white rounded-2xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 my-auto max-h-[90vh] flex flex-col">
+    <!-- Modal de Nova / Editar Notinha -->
+    <div id="expense-modal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 hidden items-center justify-center p-3 sm:p-4 overflow-y-auto">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-5 sm:p-6 shadow-2xl border border-slate-200 my-auto max-h-[92vh] flex flex-col">
             <div class="flex items-center justify-between pb-4 border-b border-slate-100 shrink-0">
-                <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900">Nova Notinha</h3>
-                <button type="button" onclick="closeExpenseModal()" class="p-1.5 text-slate-400 hover:text-slate-600 rounded-lg">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 id="expense-modal-title" class="text-lg font-bold text-slate-900">Nova Notinha</h3>
+                        <p class="text-xs text-slate-500">Divida o valor geral ou adicione itens à parte para pessoas específicas</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeExpenseModal()" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-xl transition">
                     <i data-lucide="x" class="w-5 h-5"></i>
                 </button>
             </div>
-            <form onsubmit="handleSaveExpense(event)" class="flex-1 overflow-y-auto py-4 space-y-4">
+
+            <form id="expense-form" onsubmit="handleSaveExpense(event)" class="flex-1 overflow-y-auto py-4 space-y-5 pr-1">
                 <input type="hidden" id="expense-id">
+
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Nome da Notinha *</label>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Nome da Notinha / Local *</label>
                         <input type="text" id="expense-title" required placeholder="Ex: Churrasco, Mercado, Uber..."
-                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500">
+                            class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
                     </div>
                     <div>
-                        <label class="block text-xs font-semibold text-slate-700 mb-1">Quem pagou? *</label>
-                        <select id="expense-payer" required class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:border-emerald-500"></select>
+                        <label class="block text-xs font-semibold text-slate-700 mb-1.5">Quem pagou essa conta? *</label>
+                        <select id="expense-payer" required
+                            class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                        </select>
                     </div>
                 </div>
+
                 <div class="space-y-3">
                     <div class="flex items-center justify-between">
-                        <span class="text-xs font-bold uppercase tracking-wider text-slate-500">Divisão dos Itens</span>
-                        <button type="button" onclick="addExpenseItemRow()" class="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg">
+                        <label class="text-xs font-bold uppercase tracking-wider text-slate-500">Itens / Divisões desta Notinha</label>
+                        <button type="button" onclick="addExpenseItemRow()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-1.5 rounded-lg transition">
                             <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                            Item à Parte
+                            Adicionar Item à Parte
                         </button>
                     </div>
+
                     <div id="expense-items-container" class="space-y-3"></div>
                 </div>
-                <div class="pt-4 border-t border-slate-100 flex items-center justify-between shrink-0">
+
+                <div class="pt-4 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between gap-3 shrink-0">
                     <div class="text-sm text-slate-600">
-                        Total: <strong id="modal-expense-total" class="text-lg font-extrabold text-slate-900">R$ 0,00</strong>
+                        Total da notinha: <strong id="modal-expense-total" class="text-lg font-extrabold text-slate-900">R$ 0,00</strong>
                     </div>
-                    <div class="flex gap-2">
-                        <button type="button" onclick="closeExpenseModal()" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100">Cancelar</button>
-                        <button type="submit" class="px-5 py-2 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700">Salvar Notinha</button>
+                    <div class="flex items-center gap-2.5 w-full sm:w-auto justify-end">
+                        <button type="button" onclick="closeExpenseModal()" class="px-4 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition">
+                            Cancelar
+                        </button>
+                        <button type="submit" class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition flex items-center gap-2">
+                            <i data-lucide="check" class="w-4 h-4"></i>
+                            Salvar Notinha
+                        </button>
                     </div>
                 </div>
             </form>
         </div>
     </div>
 
-    <!-- Cabeçalho -->
+    <!-- Cabeçalho Principal -->
     <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4">
             <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
-                        <i data-lucide="receipt" class="w-5 h-5"></i>
+                    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white shadow-md shadow-emerald-500/20">
+                        <i data-lucide="receipt" class="w-6 h-6"></i>
                     </div>
                     <div>
-                        <input type="text" id="event-title" value="Rateio da Galera" onchange="saveEventTitle(this.value)"
-                            class="font-bold text-lg sm:text-xl text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-emerald-500 focus:outline-none px-1 -ml-1 rounded">
+                        <div class="flex items-center gap-2">
+                            <input type="text" id="event-title" value="Rateio da Galera"
+                                onchange="saveEventTitle(this.value)"
+                                class="font-bold text-lg sm:text-xl text-slate-900 bg-transparent border-b border-transparent hover:border-slate-300 focus:border-emerald-500 focus:outline-none transition px-1 -ml-1 rounded"
+                                title="Clique para editar o nome do rolezinho">
+                            <i data-lucide="pencil" class="w-3.5 h-3.5 text-slate-400"></i>
+                        </div>
                         <div class="flex flex-wrap items-center gap-2 mt-0.5">
                             <span id="sync-status-badge" class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200">
                                 <span class="w-2 h-2 rounded-full bg-amber-400"></span>
-                                <span>Modo Link / Local</span>
+                                <span>Modo Link / Navegador</span>
                             </span>
                             <span id="room-code-label" class="text-[11px] font-mono text-slate-500"></span>
                         </div>
@@ -148,42 +227,44 @@
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <button type="button" onclick="createNewRoom()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">
+                    <button type="button" onclick="createNewRoom()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 shadow-xs transition" title="Cria uma nova sala zerada com um novo link">
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
-                        Nova Sala
+                        Novo Rolezinho
                     </button>
-                    <button type="button" onclick="copyShareableLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                    <button type="button" onclick="copyShareableLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition" title="Copia o link da sala com os dados para mandar no WhatsApp">
                         <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
-                        Copiar Link
+                        Convidar Galera (Link)
                     </button>
-                    <button type="button" onclick="copyWhatsAppSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                    <button type="button" onclick="copyWhatsAppSummary()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-xs transition">
                         <i data-lucide="share-2" class="w-3.5 h-3.5"></i>
-                        WhatsApp
+                        Copiar p/ WhatsApp
                     </button>
                     <button type="button" onclick="confirmClearAll()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium bg-slate-100 text-slate-600 hover:bg-rose-50 hover:text-rose-600 transition">
                         <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
-                        Limpar
+                        Limpar Sala
                     </button>
                 </div>
             </div>
 
+            <!-- Cards de Resumo Geral (KPIs) -->
             <div class="grid grid-cols-3 gap-3 mt-4 pt-4 border-t border-slate-100">
-                <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70">
-                    <span class="text-xs text-slate-500 block">Total Gasto</span>
+                <div class="bg-gradient-to-br from-slate-50 to-slate-100/70 rounded-xl p-3 border border-slate-200/70">
+                    <span class="text-xs font-medium text-slate-500 block">Total Gasto</span>
                     <span id="kpi-total" class="text-base sm:text-xl font-extrabold text-slate-900">R$ 0,00</span>
                 </div>
-                <div class="bg-indigo-50/60 rounded-xl p-3 border border-indigo-100">
-                    <span class="text-xs text-indigo-700 block">Participantes</span>
+                <div class="bg-gradient-to-br from-indigo-50/70 to-blue-50/50 rounded-xl p-3 border border-indigo-100">
+                    <span class="text-xs font-medium text-indigo-700/80 block">Participantes</span>
                     <span id="kpi-people" class="text-base sm:text-xl font-extrabold text-indigo-950">0 pessoas</span>
                 </div>
-                <div class="bg-emerald-50/70 rounded-xl p-3 border border-emerald-100">
-                    <span class="text-xs text-emerald-700 block">Acertos Diretos</span>
+                <div class="bg-gradient-to-br from-emerald-50/80 to-teal-50/60 rounded-xl p-3 border border-emerald-100">
+                    <span class="text-xs font-medium text-emerald-700 block">Pagamentos Diretos</span>
                     <span id="kpi-transfers" class="text-base sm:text-xl font-extrabold text-emerald-700">0 acertos</span>
                 </div>
             </div>
         </div>
 
-        <div class="flex lg:hidden border-t border-slate-200 bg-slate-50">
+        <!-- Navegação Mobile por Abas -->
+        <div class="flex lg:hidden border-t border-slate-200 bg-slate-50/80">
             <button type="button" onclick="switchMobileTab('people')" id="tab-btn-people" class="flex-1 py-3 text-xs font-medium text-slate-600 text-center tab-active">
                 1. Pessoas (<span id="mobile-count-people">0</span>)
             </button>
@@ -196,46 +277,88 @@
         </div>
     </header>
 
-    <!-- Conteúdo Principal -->
+    <!-- Conteúdo Principal (3 Colunas Responsivas) -->
     <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <section id="section-people" class="lg:col-span-4 bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
-                        Participantes
-                    </h2>
-                    <button type="button" onclick="openPersonModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition">
-                        + Pessoa
-                    </button>
+
+            <!-- COLUNA 1: PARTICIPANTES E RESUMO INDIVIDUAL -->
+            <section id="section-people" class="lg:col-span-4 space-y-4">
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-emerald-600"></i>
+                            Participantes
+                            <span class="text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100 px-2 py-0.5 rounded-full" id="badge-people-count">0</span>
+                        </h2>
+                        <button type="button" onclick="openPersonModal()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            Adicionar Participante
+                        </button>
+                    </div>
+
+                    <div id="people-list" class="space-y-2.5 max-h-[560px] overflow-y-auto pr-1"></div>
                 </div>
-                <div id="people-list" class="space-y-2.5"></div>
             </section>
 
-            <section id="section-expenses" class="lg:col-span-4 hidden lg:block bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
-                <div class="flex items-center justify-between mb-4">
-                    <h2 class="font-bold text-slate-900 flex items-center gap-2">
-                        <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-600"></i>
-                        Notinhas
-                    </h2>
-                    <button type="button" onclick="openExpenseModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-2 rounded-xl text-xs font-semibold transition">
-                        + Notinha
-                    </button>
+            <!-- COLUNA 2: NOTINHAS / DESPESAS -->
+            <section id="section-expenses" class="lg:col-span-4 space-y-4 hidden lg:block">
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="shopping-bag" class="w-5 h-5 text-emerald-600"></i>
+                            Notinhas & Gastos
+                        </h2>
+                        <button type="button" onclick="openExpenseModal()" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shadow-xs transition flex items-center gap-1.5">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            Nova Notinha
+                        </button>
+                    </div>
+
+                    <div id="expenses-list" class="space-y-3 max-h-[560px] overflow-y-auto pr-1"></div>
                 </div>
-                <div id="expenses-list" class="space-y-3"></div>
             </section>
 
-            <section id="section-settlement" class="lg:col-span-4 hidden lg:block bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
-                <h2 class="font-bold text-slate-900 flex items-center gap-2 mb-2">
-                    <i data-lucide="arrow-left-right" class="w-5 h-5 text-emerald-600"></i>
-                    Quem Paga Quem
-                </h2>
-                <p class="text-xs text-slate-500 mb-3">Acertos diretos por notinha, com chave PIX para copiar.</p>
-                <select id="settlement-filter" onchange="renderSettlements()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 mb-3">
-                    <option value="ALL">Todos os participantes</option>
-                </select>
-                <div id="settlements-list" class="space-y-3"></div>
+            <!-- COLUNA 3: ACERTO DE CONTAS DIRETO -->
+            <section id="section-settlement" class="lg:col-span-4 space-y-4 hidden lg:block">
+                <div class="bg-white rounded-2xl shadow-xs border border-slate-200 p-5">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="font-bold text-slate-900 flex items-center gap-2">
+                            <i data-lucide="arrow-left-right" class="w-5 h-5 text-emerald-600"></i>
+                            Quem Paga Quem (Direto)
+                        </h2>
+                    </div>
+
+                    <p class="text-xs text-slate-500 mb-3 leading-relaxed">
+                        Cada pessoa paga diretamente para quem pagou a notinha, detalhando cada despesa.
+                    </p>
+
+                    <div class="mb-3">
+                        <label class="text-xs font-medium text-slate-500 block mb-1">Filtrar acertos de:</label>
+                        <select id="settlement-filter" onchange="renderSettlements()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 focus:outline-none focus:border-emerald-500">
+                            <option value="ALL">Todos os participantes</option>
+                        </select>
+                    </div>
+
+                    <!-- Sub-abas de Direção: Todos / A Pagar / A Receber -->
+                    <div id="settlement-direction-tabs" class="grid grid-cols-3 gap-1 p-1 bg-slate-100 rounded-xl mb-3 hidden">
+                        <button type="button" id="dir-btn-ALL" onclick="setSettlementDirection('ALL')" class="py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition flex items-center justify-center gap-1">
+                            Todos
+                        </button>
+                        <button type="button" id="dir-btn-PAY" onclick="setSettlementDirection('PAY')" class="py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>
+                            A Pagar
+                        </button>
+                        <button type="button" id="dir-btn-RECEIVE" onclick="setSettlementDirection('RECEIVE')" class="py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1">
+                            <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                            A Receber
+                        </button>
+                    </div>
+
+                    <div id="settlement-summary-banner" class="hidden mb-3"></div>
+                    <div id="settlements-list" class="space-y-3 max-h-[480px] overflow-y-auto pr-1"></div>
+                </div>
             </section>
+
         </div>
     </main>
 
@@ -244,8 +367,7 @@
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Preencha aqui apenas quando quiser conectar ao seu Firestore do Firebase.
-        // Enquanto estiver vazio, funciona via Link (#data=...) e navegador (localStorage).
+        // Opcional: preencha aqui se quiser ativar sincronização ao vivo via Firestore
         const FIREBASE_CONFIG = {
             apiKey: "",
             authDomain: "",
@@ -260,6 +382,7 @@
         let unsubscribeRoom = null;
         let onlineMode = false;
         let isApplyingRemote = false;
+        let settlementDirection = 'ALL'; // 'ALL' | 'PAY' | 'RECEIVE'
         let confirmCallback = null;
 
         let state = {
@@ -269,25 +392,25 @@
             updatedAt: 0
         };
 
-        function genId(prefix = 'id') {
+        function generateId(prefix = 'id') {
             return prefix + '_' + Math.random().toString(36).substring(2, 9);
         }
 
-        function formatBRL(v) {
-            return (Number(v) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        function formatCurrency(value) {
+            return (Number(value) || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
         }
 
-        function escapeHtml(str) {
+        function escapeHtml(text) {
             const div = document.createElement('div');
-            div.textContent = str == null ? '' : String(str);
+            div.textContent = text == null ? '' : String(text);
             return div.innerHTML;
         }
 
-        function showToast(msg) {
+        function showToast(message) {
             const toast = document.getElementById('toast');
             const label = document.getElementById('toast-message');
             if (!toast || !label) return;
-            label.textContent = msg;
+            label.textContent = message;
             toast.classList.remove('translate-y-20', 'opacity-0');
             clearTimeout(window._toastTimer);
             window._toastTimer = setTimeout(() => {
@@ -295,35 +418,39 @@
             }, 2800);
         }
 
-        function copyText(text, okMsg = 'Copiado!') {
+        function copyTextToClipboard(text, successMessage = 'Copiado para a área de transferência!') {
             if (navigator.clipboard && window.isSecureContext) {
-                navigator.clipboard.writeText(text).then(() => showToast(okMsg)).catch(() => fallbackCopy(text, okMsg));
+                navigator.clipboard.writeText(text)
+                    .then(() => showToast(successMessage))
+                    .catch(() => fallbackCopyText(text, successMessage));
             } else {
-                fallbackCopy(text, okMsg);
+                fallbackCopyText(text, successMessage);
             }
         }
 
-        function fallbackCopy(text, okMsg) {
-            const ta = document.createElement('textarea');
-            ta.value = text;
-            ta.style.position = 'fixed';
-            ta.style.left = '-9999px';
-            document.body.appendChild(ta);
-            ta.select();
+        function fallbackCopyText(text, successMessage) {
+            const textArea = document.createElement('textarea');
+            textArea.value = text;
+            textArea.style.position = 'fixed';
+            textArea.style.left = '-9999px';
+            textArea.style.top = '0';
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
             try {
                 document.execCommand('copy');
-                showToast(okMsg);
+                showToast(successMessage);
             } catch (e) {
-                showToast('Não foi possível copiar.');
+                showToast('Não foi possível copiar automaticamente.');
             }
-            document.body.removeChild(ta);
+            document.body.removeChild(textArea);
         }
 
         function getOrCreateRoomId() {
             let sala = '';
             try {
-                const u = new URL(window.location.href);
-                sala = (u.searchParams.get('sala') || '').trim();
+                const url = new URL(window.location.href);
+                sala = (url.searchParams.get('sala') || '').trim();
             } catch (e) {}
             if (!sala) {
                 try {
@@ -331,19 +458,19 @@
                 } catch (e) {}
             }
             if (!sala) {
-                sala = 'sala-' + Math.random().toString(36).substring(2, 8);
+                sala = 'role-' + Math.random().toString(36).substring(2, 8);
             }
-            sala = sala.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 36) || 'sala-padrao';
+            sala = sala.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 36) || 'role-padrao';
             try {
                 localStorage.setItem('rateio_github_room', sala);
-                const u = new URL(window.location.href);
-                u.searchParams.set('sala', sala);
-                window.history.replaceState(null, '', u.toString());
+                const url = new URL(window.location.href);
+                url.searchParams.set('sala', sala);
+                window.history.replaceState(null, '', url.toString());
             } catch (e) {}
             return sala;
         }
 
-        function encodeState(obj) {
+        function encodeStateToBase64(obj) {
             const json = JSON.stringify({
                 title: obj.title,
                 people: obj.people,
@@ -351,18 +478,21 @@
                 updatedAt: obj.updatedAt || Date.now()
             });
             const bytes = new TextEncoder().encode(json);
-            let bin = '';
-            for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-            return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
         }
 
-        function decodeState(encoded) {
+        function decodeStateFromBase64(encoded) {
             if (!encoded) return null;
-            let b64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
-            while (b64.length % 4) b64 += '=';
-            const bin = atob(b64);
-            const bytes = new Uint8Array(bin.length);
-            for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+            let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+            while (base64.length % 4) base64 += '=';
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
             const parsed = JSON.parse(new TextDecoder().decode(bytes));
             if (!parsed || typeof parsed !== 'object') return null;
             return {
@@ -373,14 +503,14 @@
             };
         }
 
-        function loadInitialData() {
+        function loadInitialState() {
             const hash = (window.location.hash || '').replace(/^#/, '');
             if (hash) {
                 const params = new URLSearchParams(hash);
                 const rawData = params.get('data');
                 if (rawData) {
                     try {
-                        const decoded = decodeState(rawData);
+                        const decoded = decodeStateFromBase64(rawData);
                         if (decoded) {
                             state = decoded;
                             localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
@@ -405,27 +535,27 @@
             } catch (e) {}
         }
 
-        function updateBadge() {
+        function updateStatusBadge() {
             const badge = document.getElementById('sync-status-badge');
             const roomLbl = document.getElementById('room-code-label');
-            if (roomLbl) roomLbl.textContent = `#${roomId}`;
+            if (roomLbl) roomLbl.textContent = `Sala: #${roomId}`;
             if (!badge) return;
             if (onlineMode) {
                 badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Online ao vivo (Firebase)</span>`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Online ao vivo • Firebase</span>`;
             } else {
                 badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200';
                 badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Modo Link / Navegador</span>`;
             }
         }
 
-        async function saveState() {
+        async function saveState(notify = false) {
             state.updatedAt = Date.now();
             try {
                 localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
                 const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
                 if (hasContent) {
-                    const nextHash = `#data=${encodeURIComponent(encodeState(state))}`;
+                    const nextHash = `#data=${encodeURIComponent(encodeStateToBase64(state))}`;
                     if (window.location.hash !== nextHash) {
                         window.history.replaceState(null, '', nextHash);
                     }
@@ -442,15 +572,17 @@
                         updatedAt: state.updatedAt
                     });
                 } catch (e) {
-                    console.warn('Falha ao gravar no Firestore:', e);
+                    console.warn('Erro ao gravar no Firestore:', e);
                 }
             }
+
+            if (notify) showToast('Alterações salvas!');
         }
 
         async function connectFirebaseIfConfigured() {
             if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
                 onlineMode = false;
-                updateBadge();
+                updateStatusBadge();
                 return;
             }
             try {
@@ -459,15 +591,13 @@
                 await signInAnonymously(auth);
                 db = getFirestore(app);
                 onlineMode = true;
-                updateBadge();
+                updateStatusBadge();
 
                 if (typeof unsubscribeRoom === 'function') unsubscribeRoom();
                 const ref = doc(db, 'rateio_rooms', roomId);
                 unsubscribeRoom = onSnapshot(ref, (snap) => {
                     if (!snap.exists()) {
-                        if (state.people.length > 0 || state.expenses.length > 0) {
-                            saveState();
-                        }
+                        if (state.people.length > 0 || state.expenses.length > 0) saveState();
                         return;
                     }
                     const remote = snap.data();
@@ -487,9 +617,8 @@
                     }
                 });
             } catch (e) {
-                console.warn('Firebase não conectado, mantendo modo Link/Navegador:', e);
                 onlineMode = false;
-                updateBadge();
+                updateStatusBadge();
             }
         }
 
@@ -499,7 +628,7 @@
 
         function getPersonName(id) {
             const p = getPerson(id);
-            return p ? p.name : 'Alguém';
+            return p ? p.name : 'Desconhecido';
         }
 
         function getPersonPix(id) {
@@ -507,184 +636,426 @@
             return p && p.pix ? p.pix.trim() : '';
         }
 
-        function calculateSettlements() {
-            const paidMap = {};
-            const consumedMap = {};
-            const directMap = {};
-            let totalSpent = 0;
-
+        function calculateBalancesAndDirectDebts() {
+            const stats = {};
             state.people.forEach(p => {
-                paidMap[p.id] = 0;
-                consumedMap[p.id] = 0;
+                stats[p.id] = { paid: 0, consumed: 0 };
             });
+
+            let totalSpent = 0;
+            const directMap = {};
 
             state.expenses.forEach(exp => {
                 const payerId = exp.payerId;
-                if (!(payerId in paidMap)) paidMap[payerId] = 0;
-                if (!(payerId in consumedMap)) consumedMap[payerId] = 0;
+                if (!stats[payerId]) stats[payerId] = { paid: 0, consumed: 0 };
 
                 (exp.items || []).forEach(item => {
                     const amount = parseFloat(item.amount) || 0;
                     if (amount <= 0) return;
+
                     totalSpent += amount;
-                    paidMap[payerId] += amount;
+                    stats[payerId].paid += amount;
 
                     const participants = (item.participants || []).filter(pid => getPerson(pid));
                     if (participants.length === 0) return;
 
                     const share = amount / participants.length;
                     participants.forEach(pid => {
-                        if (!(pid in consumedMap)) consumedMap[pid] = 0;
-                        consumedMap[pid] += share;
+                        if (!stats[pid]) stats[pid] = { paid: 0, consumed: 0 };
+                        stats[pid].consumed += share;
 
                         if (pid !== payerId) {
                             const key = `${pid}->${payerId}`;
                             if (!directMap[key]) {
-                                directMap[key] = { from: pid, to: payerId, amount: 0, reasons: [] };
+                                directMap[key] = {
+                                    from: pid,
+                                    to: payerId,
+                                    amount: 0,
+                                    breakdown: []
+                                };
                             }
                             directMap[key].amount += share;
-                            directMap[key].reasons.push(`${exp.title} (${item.desc || 'geral'})`);
+                            directMap[key].breakdown.push({
+                                expenseTitle: exp.title,
+                                itemDesc: item.desc || 'Rateio geral',
+                                amount: share
+                            });
                         }
                     });
                 });
             });
 
-            const transfers = Object.values(directMap).filter(t => t.amount > 0.009);
-            return { totalSpent, paidMap, consumedMap, transfers };
+            const transfers = Object.values(directMap)
+                .filter(t => t.amount > 0.009)
+                .sort((a, b) => {
+                    const nameA = getPersonName(a.from).localeCompare(getPersonName(b.from));
+                    if (nameA !== 0) return nameA;
+                    return getPersonName(a.to).localeCompare(getPersonName(b.to));
+                });
+
+            return { stats, totalSpent, transfers };
         }
 
         function renderAll() {
             const titleInput = document.getElementById('event-title');
             if (titleInput && document.activeElement !== titleInput) {
-                titleInput.value = state.title;
+                titleInput.value = state.title || 'Rateio da Galera';
             }
 
-            const { totalSpent, paidMap, consumedMap, transfers } = calculateSettlements();
-            document.getElementById('kpi-total').textContent = formatBRL(totalSpent);
+            const { stats, totalSpent, transfers } = calculateBalancesAndDirectDebts();
+
+            document.getElementById('kpi-total').textContent = formatCurrency(totalSpent);
             document.getElementById('kpi-people').textContent = `${state.people.length} ${state.people.length === 1 ? 'pessoa' : 'pessoas'}`;
             document.getElementById('kpi-transfers').textContent = `${transfers.length} ${transfers.length === 1 ? 'acerto' : 'acertos'}`;
+
+            document.getElementById('badge-people-count').textContent = state.people.length;
             document.getElementById('mobile-count-people').textContent = state.people.length;
             document.getElementById('mobile-count-expenses').textContent = state.expenses.length;
 
-            renderPeople(paidMap, consumedMap);
-            renderExpenses();
-            renderFilterOptions();
+            renderPeopleList(stats);
+            renderExpensesList();
+            updateSettlementFilterOptions();
             renderSettlements(transfers);
 
             if (window.lucide) lucide.createIcons();
         }
 
-        function renderPeople(paidMap, consumedMap) {
-            const el = document.getElementById('people-list');
+        function renderPeopleList(stats) {
+            const container = document.getElementById('people-list');
             if (state.people.length === 0) {
-                el.innerHTML = `<div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Nenhuma pessoa ainda. Clique em <strong>+ Pessoa</strong> para começar.</div>`;
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                        <i data-lucide="users" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                        <p class="text-sm font-medium text-slate-600">Nenhum participante cadastrado.</p>
+                        <p class="text-xs text-slate-400 mt-1 mb-4">Adicione os nomes e chaves PIX da galera para começar.</p>
+                        <button type="button" onclick="openPersonModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition">
+                            <i data-lucide="user-plus" class="w-4 h-4"></i>
+                            Adicionar Participante
+                        </button>
+                    </div>
+                `;
                 return;
             }
-            el.innerHTML = state.people.map(p => {
-                const net = (paidMap[p.id] || 0) - (consumedMap[p.id] || 0);
-                let tag = `<span class="text-[11px] font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">Quitado</span>`;
-                if (net > 0.009) tag = `<span class="text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md">Recebe ${formatBRL(net)}</span>`;
-                else if (net < -0.009) tag = `<span class="text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md">Paga ${formatBRL(Math.abs(net))}</span>`;
+
+            container.innerHTML = state.people.map(person => {
+                const st = stats[person.id] || { paid: 0, consumed: 0 };
+                const net = st.paid - st.consumed;
+                const hasPix = person.pix && person.pix.trim().length > 0;
+
+                let netBadgeHtml = `<span class="inline-flex items-center gap-1 text-[11px] font-semibold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-md">Quitado</span>`;
+                if (net > 0.009) {
+                    netBadgeHtml = `<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 rounded-md">Recebe ${formatCurrency(net)}</span>`;
+                } else if (net < -0.009) {
+                    netBadgeHtml = `<span class="inline-flex items-center gap-1 text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 px-2 py-0.5 rounded-md">Paga ${formatCurrency(Math.abs(net))}</span>`;
+                }
+
+                const pixBadgeHtml = hasPix
+                    ? `<span class="inline-flex items-center gap-1 text-[10px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 px-1.5 py-0.5 rounded-md max-w-[160px] truncate" title="PIX: ${escapeHtml(person.pix)}">
+                        <i data-lucide="key-round" class="w-2.5 h-2.5 shrink-0"></i>
+                        <span class="truncate">${escapeHtml(person.pix)}</span>
+                       </span>`
+                    : `<span class="text-[10px] text-slate-400 italic">Sem PIX cadastrado</span>`;
 
                 return `
-                    <div class="p-3 rounded-xl border border-slate-200 bg-white">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="min-w-0">
-                                <p class="font-bold text-sm text-slate-900 truncate">${escapeHtml(p.name)}</p>
-                                <p class="text-[11px] text-slate-400 truncate">${p.pix ? 'PIX: ' + escapeHtml(p.pix) : 'Sem PIX'}</p>
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-indigo-300 shadow-2xs transition">
+                        <div class="flex items-start justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                                <div class="w-9 h-9 rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-white font-bold text-xs flex items-center justify-center shrink-0 uppercase shadow-2xs">
+                                    ${escapeHtml(person.name.slice(0, 2))}
+                                </div>
+                                <div class="min-w-0 flex-1">
+                                    <span class="font-bold text-sm text-slate-900 truncate block">${escapeHtml(person.name)}</span>
+                                    <div class="flex flex-wrap items-center gap-1.5 mt-1">${pixBadgeHtml}</div>
+                                </div>
                             </div>
                             <div class="flex items-center gap-1 shrink-0">
-                                <button type="button" onclick="openPersonModal('${p.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                <button type="button" onclick="deletePerson('${p.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                <button type="button" onclick="openPersonModal('${person.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Editar nome e PIX">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="handleDeletePerson('${person.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Remover participante">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
                             </div>
                         </div>
-                        <div class="mt-2 pt-2 border-t border-slate-100 flex justify-end">${tag}</div>
+                        <div class="flex items-center justify-between gap-2 mt-3 pt-2.5 border-t border-slate-100 text-xs">
+                            <div class="flex items-center gap-3">
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">Pagou</span>
+                                    <span class="font-semibold text-slate-700">${formatCurrency(st.paid)}</span>
+                                </div>
+                                <div>
+                                    <span class="text-[10px] text-slate-400 block">Consumiu</span>
+                                    <span class="font-semibold text-slate-700">${formatCurrency(st.consumed)}</span>
+                                </div>
+                            </div>
+                            <div>${netBadgeHtml}</div>
+                        </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function renderExpenses() {
-            const el = document.getElementById('expenses-list');
+        function renderExpensesList() {
+            const container = document.getElementById('expenses-list');
             if (state.expenses.length === 0) {
-                el.innerHTML = `<div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Nenhuma notinha ainda. Clique em <strong>+ Notinha</strong>.</div>`;
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                        <i data-lucide="receipt" class="w-8 h-8 text-slate-300 mx-auto mb-2"></i>
+                        <p class="text-sm font-medium text-slate-600">Nenhuma notinha lançada ainda.</p>
+                        <p class="text-xs text-slate-400 mt-1 mb-4">Lance os gastos do mercado, churrasco, boliche ou brinquedos.</p>
+                        <button type="button" onclick="openExpenseModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            Nova Notinha
+                        </button>
+                    </div>
+                `;
                 return;
             }
-            el.innerHTML = state.expenses.map(exp => {
-                const total = (exp.items || []).reduce((s, it) => s + (parseFloat(it.amount) || 0), 0);
+
+            container.innerHTML = state.expenses.map(exp => {
+                const payerName = getPersonName(exp.payerId);
+                const expTotal = (exp.items || []).reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+
+                const itemsHtml = (exp.items || []).map(it => {
+                    const names = (it.participants || []).map(pid => getPersonName(pid)).filter(Boolean);
+                    const isAll = names.length === state.people.length && state.people.length > 0;
+                    const divLabel = isAll ? `Todos (${names.length})` : (names.length > 0 ? names.join(', ') : 'Ninguém');
+
+                    return `
+                        <div class="flex items-start justify-between gap-2 text-xs py-1.5 border-t border-slate-100 first:border-t-0">
+                            <div class="min-w-0">
+                                <span class="font-medium text-slate-700 block truncate">${escapeHtml(it.desc || 'Rateio geral')}</span>
+                                <span class="text-[11px] text-slate-400 block truncate">Dividido: ${escapeHtml(divLabel)}</span>
+                            </div>
+                            <span class="font-semibold text-slate-800 shrink-0">${formatCurrency(it.amount)}</span>
+                        </div>
+                    `;
+                }).join('');
+
                 return `
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white">
-                        <div class="flex items-start justify-between gap-2">
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white hover:border-emerald-300 shadow-2xs transition">
+                        <div class="flex items-start justify-between gap-2 pb-2.5 border-b border-slate-100">
                             <div class="min-w-0">
                                 <h3 class="font-bold text-sm text-slate-900 truncate">${escapeHtml(exp.title)}</h3>
-                                <p class="text-xs text-slate-500">Pago por <strong class="text-emerald-700">${escapeHtml(getPersonName(exp.payerId))}</strong></p>
+                                <p class="text-xs text-slate-500 mt-0.5">
+                                    Pago por <strong class="font-semibold text-emerald-700">${escapeHtml(payerName)}</strong>
+                                </p>
                             </div>
                             <div class="flex items-center gap-1.5 shrink-0">
-                                <span class="font-extrabold text-sm bg-slate-100 px-2.5 py-1 rounded-lg">${formatBRL(total)}</span>
-                                <button type="button" onclick="openExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 rounded-lg"><i data-lucide="pencil" class="w-4 h-4"></i></button>
-                                <button type="button" onclick="deleteExpense('${exp.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+                                <span class="font-extrabold text-sm text-slate-900 bg-slate-100 px-2.5 py-1 rounded-lg">
+                                    ${formatCurrency(expTotal)}
+                                </span>
+                                <button type="button" onclick="openExpenseModal('${exp.id}')" class="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition" title="Editar notinha">
+                                    <i data-lucide="pencil" class="w-4 h-4"></i>
+                                </button>
+                                <button type="button" onclick="handleDeleteExpense('${exp.id}')" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Excluir notinha">
+                                    <i data-lucide="trash-2" class="w-4 h-4"></i>
+                                </button>
                             </div>
+                        </div>
+                        <div class="mt-2 bg-slate-50/80 rounded-lg px-2.5 py-1.5">
+                            ${itemsHtml}
                         </div>
                     </div>
                 `;
             }).join('');
         }
 
-        function renderFilterOptions() {
-            const sel = document.getElementById('settlement-filter');
-            if (!sel) return;
-            const prev = sel.value;
-            sel.innerHTML = `<option value="ALL">Todos os participantes</option>` +
+        function updateSettlementFilterOptions() {
+            const select = document.getElementById('settlement-filter');
+            if (!select) return;
+            const currentVal = select.value;
+
+            select.innerHTML = `<option value="ALL">Todos os participantes</option>` +
                 state.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-            sel.value = state.people.some(p => p.id === prev) ? prev : 'ALL';
+
+            if (currentVal !== 'ALL' && state.people.some(p => p.id === currentVal)) {
+                select.value = currentVal;
+            } else {
+                select.value = 'ALL';
+                settlementDirection = 'ALL';
+            }
         }
 
-        function renderSettlements(precomputed = null) {
-            const transfers = precomputed || calculateSettlements().transfers;
-            const filter = document.getElementById('settlement-filter').value;
-            const el = document.getElementById('settlements-list');
-            const list = filter === 'ALL' ? transfers : transfers.filter(t => t.from === filter || t.to === filter);
+        function setSettlementDirection(dir) {
+            settlementDirection = dir;
+            ['ALL', 'PAY', 'RECEIVE'].forEach(key => {
+                const btn = document.getElementById(`dir-btn-${key}`);
+                if (!btn) return;
+                if (key === dir) {
+                    btn.className = 'py-1.5 px-2 rounded-lg text-xs font-bold bg-white text-slate-900 shadow-2xs transition flex items-center justify-center gap-1';
+                } else {
+                    btn.className = 'py-1.5 px-2 rounded-lg text-xs font-medium text-slate-600 hover:text-slate-900 transition flex items-center justify-center gap-1';
+                }
+            });
+            renderSettlements();
+        }
 
-            if (list.length === 0) {
-                el.innerHTML = `<div class="text-center py-8 border-2 border-dashed border-slate-200 rounded-xl text-xs text-slate-500">Nenhum pagamento pendente.</div>`;
+        function renderSettlements(precomputedTransfers = null) {
+            const transfers = precomputedTransfers || calculateBalancesAndDirectDebts().transfers;
+            const filterVal = document.getElementById('settlement-filter').value;
+            const container = document.getElementById('settlements-list');
+            const banner = document.getElementById('settlement-summary-banner');
+            const dirTabs = document.getElementById('settlement-direction-tabs');
+
+            let filtered = transfers;
+
+            if (filterVal === 'ALL') {
+                dirTabs.classList.add('hidden');
+                banner.classList.add('hidden');
+                banner.innerHTML = '';
+            } else {
+                dirTabs.classList.remove('hidden');
+                const personName = getPersonName(filterVal);
+                const toPayList = transfers.filter(t => t.from === filterVal);
+                const toReceiveList = transfers.filter(t => t.to === filterVal);
+                const totalToPay = toPayList.reduce((acc, t) => acc + t.amount, 0);
+                const totalToReceive = toReceiveList.reduce((acc, t) => acc + t.amount, 0);
+
+                if (settlementDirection === 'PAY') {
+                    filtered = toPayList;
+                    banner.className = 'mb-3 p-3 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-between';
+                    banner.innerHTML = `
+                        <span class="text-xs font-semibold text-rose-800">Total que ${escapeHtml(personName)} precisa pagar:</span>
+                        <span class="text-sm font-extrabold text-rose-700">${formatCurrency(totalToPay)}</span>
+                    `;
+                } else if (settlementDirection === 'RECEIVE') {
+                    filtered = toReceiveList;
+                    banner.className = 'mb-3 p-3 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-between';
+                    banner.innerHTML = `
+                        <span class="text-xs font-semibold text-emerald-800">Total que ${escapeHtml(personName)} vai receber:</span>
+                        <span class="text-sm font-extrabold text-emerald-700">${formatCurrency(totalToReceive)}</span>
+                    `;
+                } else {
+                    filtered = transfers.filter(t => t.from === filterVal || t.to === filterVal);
+                    banner.className = 'mb-3 grid grid-cols-2 gap-2';
+                    banner.innerHTML = `
+                        <div class="p-2.5 rounded-xl bg-rose-50/80 border border-rose-200/80">
+                            <span class="text-[10px] font-semibold uppercase text-rose-700 block">A Pagar</span>
+                            <span class="text-xs font-extrabold text-rose-800">${formatCurrency(totalToPay)}</span>
+                        </div>
+                        <div class="p-2.5 rounded-xl bg-emerald-50/80 border border-emerald-200/80">
+                            <span class="text-[10px] font-semibold uppercase text-emerald-700 block">A Receber</span>
+                            <span class="text-xs font-extrabold text-emerald-800">${formatCurrency(totalToReceive)}</span>
+                        </div>
+                    `;
+                }
+            }
+
+            if (filtered.length === 0) {
+                let emptyTitle = 'Nenhum pagamento pendente.';
+                let emptyDesc = 'Lance as notinhas ao lado para visualizar quem deve transferir para quem.';
+
+                if (filterVal !== 'ALL') {
+                    const personName = getPersonName(filterVal);
+                    if (settlementDirection === 'PAY') {
+                        emptyTitle = `${personName} não precisa pagar nada!`;
+                        emptyDesc = 'Não há nenhuma transferência pendente para esta pessoa realizar.';
+                    } else if (settlementDirection === 'RECEIVE') {
+                        emptyTitle = `${personName} não tem valores a receber.`;
+                        emptyDesc = 'Ninguém precisa transferir valores para esta pessoa.';
+                    }
+                }
+
+                container.innerHTML = `
+                    <div class="text-center py-8 px-4 border-2 border-dashed border-slate-200 rounded-xl bg-slate-50/50">
+                        <i data-lucide="check-circle-2" class="w-8 h-8 text-emerald-400 mx-auto mb-2"></i>
+                        <p class="text-sm font-medium text-slate-600">${escapeHtml(emptyTitle)}</p>
+                        <p class="text-xs text-slate-400 mt-1">${escapeHtml(emptyDesc)}</p>
+                    </div>
+                `;
+                if (window.lucide) lucide.createIcons();
                 return;
             }
 
-            el.innerHTML = list.map(t => {
-                const pix = getPersonPix(t.to);
+            container.innerHTML = filtered.map((t, index) => {
+                const fromName = getPersonName(t.from);
                 const toName = getPersonName(t.to);
-                return `
-                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white space-y-2">
-                        <div class="flex items-center justify-between gap-2">
-                            <span class="text-sm font-bold text-slate-800">${escapeHtml(getPersonName(t.from))} → ${escapeHtml(toName)}</span>
-                            <span class="text-sm font-extrabold text-emerald-700 bg-emerald-50 px-2.5 py-1 rounded-lg border border-emerald-200">${formatBRL(t.amount)}</span>
-                        </div>
-                        <p class="text-[11px] text-slate-500">${escapeHtml(t.reasons.join(' • '))}</p>
-                        ${pix ? `
-                            <div class="flex items-center justify-between gap-2 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5 text-xs">
-                                <span class="truncate font-semibold text-amber-900">PIX: ${escapeHtml(pix)}</span>
-                                <button type="button" onclick="copyText('${escapeHtml(pix).replace(/'/g, "\\'")}', 'PIX de ${escapeHtml(toName).replace(/'/g, "\\'")} copiado!')"
-                                    class="px-2.5 py-1 rounded-md bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-bold shrink-0">Copiar</button>
+                const toPix = getPersonPix(t.to);
+                const copyBtnId = `copy-pix-btn-${index}`;
+
+                const breakdownHtml = t.breakdown.map(b => `
+                    <div class="flex items-center justify-between text-[11px] text-slate-600 py-1 border-t border-slate-100 first:border-t-0">
+                        <span class="truncate pr-2">
+                            <strong class="font-medium text-slate-700">${escapeHtml(b.expenseTitle)}</strong>
+                            ${b.itemDesc && b.itemDesc !== 'Rateio geral' ? `(${escapeHtml(b.itemDesc)})` : ''}
+                        </span>
+                        <span class="font-medium text-slate-700 shrink-0">${formatCurrency(b.amount)}</span>
+                    </div>
+                `).join('');
+
+                const pixBoxHtml = toPix ? `
+                    <div class="mt-2.5 flex items-center justify-between gap-2 bg-amber-50/90 border border-amber-200/80 rounded-lg px-2.5 py-2">
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <i data-lucide="key-round" class="w-3.5 h-3.5 text-amber-600 shrink-0"></i>
+                            <div class="min-w-0">
+                                <span class="text-[10px] font-semibold uppercase tracking-wider text-amber-700/80 block leading-none">PIX de ${escapeHtml(toName)}</span>
+                                <span class="text-xs font-bold text-slate-800 truncate block mt-0.5">${escapeHtml(toPix)}</span>
                             </div>
-                        ` : ''}
+                        </div>
+                        <button type="button" id="${copyBtnId}" onclick="copyRecipientPix('${escapeHtml(toPix).replace(/'/g, "\\'")}', '${escapeHtml(toName).replace(/'/g, "\\'")}', '${copyBtnId}')"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-amber-500 hover:bg-amber-600 text-white shadow-2xs transition shrink-0">
+                            <i data-lucide="copy" class="w-3 h-3"></i>
+                            <span>Copiar PIX</span>
+                        </button>
+                    </div>
+                ` : '';
+
+                return `
+                    <div class="p-3.5 rounded-xl border border-slate-200 bg-white shadow-2xs hover:border-emerald-300 transition">
+                        <div class="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="font-bold text-sm text-rose-600 truncate">${escapeHtml(fromName)}</span>
+                                <i data-lucide="arrow-right" class="w-4 h-4 text-slate-400 shrink-0"></i>
+                                <span class="font-bold text-sm text-emerald-700 truncate">${escapeHtml(toName)}</span>
+                            </div>
+                            <span class="font-extrabold text-sm bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-lg border border-emerald-200 shrink-0">
+                                ${formatCurrency(t.amount)}
+                            </span>
+                        </div>
+                        ${pixBoxHtml}
+                        <div class="mt-2 bg-slate-50 rounded-lg px-2.5 py-1.5">
+                            <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400 block mb-0.5">Referente a:</span>
+                            ${breakdownHtml}
+                        </div>
                     </div>
                 `;
             }).join('');
+
+            if (window.lucide) lucide.createIcons();
         }
 
-        function openConfirm(title, desc, fn) {
+        function copyRecipientPix(pixKey, recipientName, btnId) {
+            copyTextToClipboard(pixKey, `Chave PIX de ${recipientName} copiada!`);
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                const originalHtml = btn.innerHTML;
+                btn.classList.remove('bg-amber-500', 'hover:bg-amber-600');
+                btn.classList.add('bg-emerald-600');
+                btn.innerHTML = `<i data-lucide="check" class="w-3 h-3"></i><span>Copiado!</span>`;
+                if (window.lucide) lucide.createIcons();
+                setTimeout(() => {
+                    btn.classList.remove('bg-emerald-600');
+                    btn.classList.add('bg-amber-500', 'hover:bg-amber-600');
+                    btn.innerHTML = originalHtml;
+                    if (window.lucide) lucide.createIcons();
+                }, 2000);
+            }
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
             document.getElementById('confirm-title').textContent = title;
             document.getElementById('confirm-desc').textContent = desc;
-            confirmCallback = fn;
-            const m = document.getElementById('confirm-modal');
-            m.classList.remove('hidden');
-            m.classList.add('flex');
+            confirmCallback = onConfirm;
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
         }
 
         function closeConfirmModal() {
-            const m = document.getElementById('confirm-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
             confirmCallback = null;
         }
 
@@ -695,26 +1066,41 @@
 
         function saveEventTitle(val) {
             state.title = (val || '').trim() || 'Rateio da Galera';
-            saveState();
+            saveState(true);
             renderAll();
         }
 
-        function openPersonModal(id = null) {
-            const m = document.getElementById('person-modal');
-            document.getElementById('person-modal-title').textContent = id ? 'Editar Participante' : 'Novo Participante';
-            document.getElementById('person-id').value = id || '';
-            const p = id ? getPerson(id) : null;
-            document.getElementById('person-name-input').value = p ? p.name : '';
-            document.getElementById('person-pix-input').value = p ? (p.pix || '') : '';
-            m.classList.remove('hidden');
-            m.classList.add('flex');
+        function openPersonModal(personId = null) {
+            const modal = document.getElementById('person-modal');
+            const idInput = document.getElementById('person-id');
+            const nameInput = document.getElementById('person-name-input');
+            const pixInput = document.getElementById('person-pix-input');
+            const titleEl = document.getElementById('person-modal-title');
+
+            if (personId) {
+                const person = getPerson(personId);
+                if (!person) return;
+                titleEl.textContent = 'Editar Participante';
+                idInput.value = person.id;
+                nameInput.value = person.name;
+                pixInput.value = person.pix || '';
+            } else {
+                titleEl.textContent = 'Novo Participante';
+                idInput.value = '';
+                nameInput.value = '';
+                pixInput.value = '';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
             if (window.lucide) lucide.createIcons();
+            setTimeout(() => nameInput.focus(), 50);
         }
 
         function closePersonModal() {
-            const m = document.getElementById('person-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
+            const modal = document.getElementById('person-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         async function handleSavePerson(e) {
@@ -726,109 +1112,182 @@
 
             if (id) {
                 const idx = state.people.findIndex(p => p.id === id);
-                if (idx !== -1) state.people[idx] = { ...state.people[idx], name, pix };
+                if (idx !== -1) {
+                    state.people[idx].name = name;
+                    state.people[idx].pix = pix;
+                }
+                showToast(`Dados de ${name} atualizados!`);
             } else {
-                state.people.push({ id: genId('p'), name, pix });
+                state.people.push({
+                    id: generateId('p'),
+                    name,
+                    pix,
+                    createdAt: Date.now()
+                });
+                showToast(`${name} adicionado(a)!`);
             }
+
             closePersonModal();
-            await saveState();
+            await saveState(false);
             renderAll();
-            showToast('Participante salvo!');
         }
 
-        function deletePerson(id) {
-            const p = getPerson(id);
-            if (!p) return;
-            openConfirm(`Remover ${p.name}?`, 'Ele será removido da lista e das divisões.', async () => {
-                state.people = state.people.filter(item => item.id !== id);
-                state.expenses = state.expenses
-                    .filter(exp => exp.payerId !== id)
-                    .map(exp => ({
-                        ...exp,
-                        items: (exp.items || []).map(it => ({
-                            ...it,
-                            participants: (it.participants || []).filter(pid => pid !== id)
-                        }))
-                    }));
-                await saveState();
-                renderAll();
-                showToast('Removido.');
-            });
+        function handleDeletePerson(id) {
+            const person = getPerson(id);
+            if (!person) return;
+
+            openConfirmModal(
+                `Remover ${person.name}?`,
+                `Isso removerá ${person.name} da lista e das divisões de notinhas. Deseja continuar?`,
+                async () => {
+                    state.people = state.people.filter(p => p.id !== id);
+                    state.expenses = state.expenses
+                        .filter(exp => exp.payerId !== id)
+                        .map(exp => ({
+                            ...exp,
+                            items: (exp.items || []).map(it => ({
+                                ...it,
+                                participants: (it.participants || []).filter(pid => pid !== id)
+                            }))
+                        }));
+
+                    await saveState(false);
+                    renderAll();
+                    showToast(`${person.name} removido(a).`);
+                }
+            );
         }
 
-        function openExpenseModal(id = null) {
+        function openExpenseModal(expenseId = null) {
             if (state.people.length === 0) {
-                showToast('Adicione pelo menos 1 pessoa primeiro.');
+                showToast('Cadastre pelo menos 1 participante antes de lançar uma notinha!');
                 openPersonModal();
                 return;
             }
-            const m = document.getElementById('expense-modal');
-            const payerSel = document.getElementById('expense-payer');
-            payerSel.innerHTML = state.people.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('');
-            const container = document.getElementById('expense-items-container');
-            container.innerHTML = '';
 
-            if (id) {
-                const exp = state.expenses.find(e => e.id === id);
+            const modal = document.getElementById('expense-modal');
+            const titleEl = document.getElementById('expense-modal-title');
+            const idInput = document.getElementById('expense-id');
+            const titleInput = document.getElementById('expense-title');
+            const payerSelect = document.getElementById('expense-payer');
+            const itemsContainer = document.getElementById('expense-items-container');
+
+            payerSelect.innerHTML = state.people.map(p =>
+                `<option value="${p.id}">${escapeHtml(p.name)}</option>`
+            ).join('');
+
+            itemsContainer.innerHTML = '';
+
+            if (expenseId) {
+                const exp = state.expenses.find(e => e.id === expenseId);
                 if (!exp) return;
-                document.getElementById('expense-modal-title').textContent = 'Editar Notinha';
-                document.getElementById('expense-id').value = exp.id;
-                document.getElementById('expense-title').value = exp.title;
-                payerSel.value = exp.payerId;
-                (exp.items || []).forEach((it, i) => addExpenseItemRow(it.desc, it.amount, it.participants, i === 0));
+                titleEl.textContent = 'Editar Notinha';
+                idInput.value = exp.id;
+                titleInput.value = exp.title;
+                payerSelect.value = exp.payerId;
+
+                (exp.items || []).forEach((it, idx) => {
+                    addExpenseItemRow(it.desc, it.amount, it.participants, idx === 0);
+                });
             } else {
-                document.getElementById('expense-modal-title').textContent = 'Nova Notinha';
-                document.getElementById('expense-id').value = '';
-                document.getElementById('expense-title').value = '';
-                payerSel.value = state.people[0].id;
+                titleEl.textContent = 'Nova Notinha';
+                idInput.value = '';
+                titleInput.value = '';
+                payerSelect.value = state.people[0].id;
                 addExpenseItemRow('Rateio geral', '', state.people.map(p => p.id), true);
             }
 
-            updateModalTotal();
-            m.classList.remove('hidden');
-            m.classList.add('flex');
+            updateModalExpenseTotal();
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
             if (window.lucide) lucide.createIcons();
+            setTimeout(() => titleInput.focus(), 50);
         }
 
         function closeExpenseModal() {
-            const m = document.getElementById('expense-modal');
-            m.classList.add('hidden');
-            m.classList.remove('flex');
+            const modal = document.getElementById('expense-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
         }
 
         function addExpenseItemRow(desc = '', amount = '', selectedIds = null, isFirst = false) {
             const container = document.getElementById('expense-items-container');
-            const rowId = genId('row');
-            const active = selectedIds || state.people.map(p => p.id);
-            const checks = state.people.map(p => `
-                <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs cursor-pointer">
-                    <input type="checkbox" value="${p.id}" ${active.includes(p.id) ? 'checked' : ''} class="item-cb rounded text-emerald-600">
-                    <span>${escapeHtml(p.name)}</span>
-                </label>
-            `).join('');
+            const rowId = generateId('row');
+            const activeIds = selectedIds || state.people.map(p => p.id);
 
-            const div = document.createElement('div');
-            div.id = rowId;
-            div.className = 'expense-row p-3 rounded-xl border border-slate-200 bg-slate-50 space-y-2.5';
-            div.innerHTML = `
-                <div class="flex flex-col sm:flex-row gap-2">
-                    <input type="text" value="${escapeHtml(desc)}" placeholder="Ex: Rateio geral ou item específico"
-                        class="item-desc flex-1 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs">
-                    <input type="number" step="0.01" min="0.01" required value="${amount}" placeholder="0,00" oninput="updateModalTotal()"
-                        class="item-amount w-full sm:w-32 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold">
-                    ${!isFirst ? `<button type="button" onclick="document.getElementById('${rowId}').remove(); updateModalTotal();" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg"><i data-lucide="trash-2" class="w-4 h-4"></i></button>` : ''}
+            const checkboxesHtml = state.people.map(p => {
+                const checked = activeIds.includes(p.id) ? 'checked' : '';
+                return `
+                    <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-slate-200 bg-white hover:bg-emerald-50/60 cursor-pointer text-xs select-none transition">
+                        <input type="checkbox" value="${p.id}" ${checked} class="item-participant-cb rounded text-emerald-600 focus:ring-emerald-500">
+                        <span class="font-medium text-slate-700">${escapeHtml(p.name)}</span>
+                    </label>
+                `;
+            }).join('');
+
+            const rowDiv = document.createElement('div');
+            rowDiv.id = rowId;
+            rowDiv.className = 'expense-item-row p-3.5 rounded-xl border border-slate-200 bg-slate-50/70 space-y-3';
+            rowDiv.innerHTML = `
+                <div class="flex flex-col sm:flex-row gap-2.5">
+                    <div class="flex-1">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Descrição do item</label>
+                        <input type="text" value="${escapeHtml(desc)}" placeholder="Ex: Rateio geral ou Item à parte"
+                            class="item-desc-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs focus:outline-none focus:border-emerald-500">
+                    </div>
+                    <div class="w-full sm:w-36">
+                        <label class="block text-[11px] font-semibold text-slate-600 mb-1">Valor (R$) *</label>
+                        <input type="number" step="0.01" min="0.01" required value="${amount}" placeholder="0,00"
+                            oninput="updateModalExpenseTotal()"
+                            class="item-amount-input w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-bold text-slate-900 focus:outline-none focus:border-emerald-500">
+                    </div>
+                    ${!isFirst ? `
+                    <div class="flex items-end">
+                        <button type="button" onclick="removeExpenseItemRow('${rowId}')" class="p-2 text-rose-500 hover:bg-rose-50 rounded-lg transition" title="Remover item">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>` : ''}
                 </div>
-                <div class="flex flex-wrap gap-1.5">${checks}</div>
+                <div>
+                    <div class="flex items-center justify-between mb-1.5">
+                        <span class="text-[11px] font-semibold text-slate-600">Quem divide este item?</span>
+                        <div class="flex items-center gap-2">
+                            <button type="button" onclick="toggleRowParticipants('${rowId}', true)" class="text-[11px] font-semibold text-emerald-700 hover:underline">Todos</button>
+                            <span class="text-slate-300">|</span>
+                            <button type="button" onclick="toggleRowParticipants('${rowId}', false)" class="text-[11px] font-medium text-slate-500 hover:underline">Nenhum</button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap gap-1.5">${checkboxesHtml}</div>
+                </div>
             `;
-            container.appendChild(div);
+
+            container.appendChild(rowDiv);
             if (window.lucide) lucide.createIcons();
-            updateModalTotal();
+            updateModalExpenseTotal();
         }
 
-        function updateModalTotal() {
-            let sum = 0;
-            document.querySelectorAll('.item-amount').forEach(inp => { sum += parseFloat(inp.value) || 0; });
-            document.getElementById('modal-expense-total').textContent = formatBRL(sum);
+        function removeExpenseItemRow(rowId) {
+            const el = document.getElementById(rowId);
+            if (el) {
+                el.remove();
+                updateModalExpenseTotal();
+            }
+        }
+
+        function toggleRowParticipants(rowId, checkAll) {
+            const row = document.getElementById(rowId);
+            if (!row) return;
+            row.querySelectorAll('.item-participant-cb').forEach(cb => {
+                cb.checked = checkAll;
+            });
+        }
+
+        function updateModalExpenseTotal() {
+            let total = 0;
+            document.querySelectorAll('.item-amount-input').forEach(inp => {
+                total += parseFloat(inp.value) || 0;
+            });
+            document.getElementById('modal-expense-total').textContent = formatCurrency(total);
         }
 
         async function handleSaveExpense(e) {
@@ -836,125 +1295,191 @@
             const id = document.getElementById('expense-id').value;
             const title = document.getElementById('expense-title').value.trim();
             const payerId = document.getElementById('expense-payer').value;
-            const items = [];
-            let missingPerson = false;
+            if (!title || !payerId) return;
 
-            document.querySelectorAll('.expense-row').forEach(row => {
-                const desc = row.querySelector('.item-desc').value.trim() || 'Rateio geral';
-                const amount = parseFloat(row.querySelector('.item-amount').value) || 0;
-                const participants = Array.from(row.querySelectorAll('.item-cb:checked')).map(cb => cb.value);
+            const items = [];
+            let hasEmptyParticipants = false;
+
+            document.querySelectorAll('.expense-item-row').forEach(row => {
+                const desc = row.querySelector('.item-desc-input').value.trim() || 'Rateio geral';
+                const amount = parseFloat(row.querySelector('.item-amount-input').value) || 0;
+                const participants = Array.from(row.querySelectorAll('.item-participant-cb:checked')).map(cb => cb.value);
+
                 if (amount > 0) {
-                    if (participants.length === 0) missingPerson = true;
+                    if (participants.length === 0) hasEmptyParticipants = true;
                     items.push({ desc, amount, participants });
                 }
             });
 
-            if (missingPerson) {
-                showToast('Marque pelo menos 1 pessoa em cada item.');
+            if (hasEmptyParticipants) {
+                showToast('Selecione pelo menos 1 pessoa para dividir cada item!');
                 return;
             }
-            if (items.length === 0) return;
+            if (items.length === 0) {
+                showToast('Informe um valor válido para a notinha.');
+                return;
+            }
 
             if (id) {
-                const idx = state.expenses.findIndex(x => x.id === id);
-                if (idx !== -1) state.expenses[idx] = { ...state.expenses[idx], title, payerId, items };
+                const idx = state.expenses.findIndex(exp => exp.id === id);
+                if (idx !== -1) {
+                    state.expenses[idx] = { ...state.expenses[idx], title, payerId, items };
+                }
+                showToast('Notinha atualizada!');
             } else {
-                state.expenses.push({ id: genId('exp'), title, payerId, items });
+                state.expenses.push({
+                    id: generateId('exp'),
+                    title,
+                    payerId,
+                    items,
+                    createdAt: Date.now()
+                });
+                showToast('Notinha lançada!');
             }
 
             closeExpenseModal();
-            await saveState();
+            await saveState(false);
             renderAll();
-            showToast('Notinha salva!');
         }
 
-        function deleteExpense(id) {
-            openConfirm('Excluir notinha?', 'Deseja apagar esta notinha?', async () => {
-                state.expenses = state.expenses.filter(x => x.id !== id);
-                await saveState();
-                renderAll();
-                showToast('Notinha excluída.');
-            });
+        function handleDeleteExpense(id) {
+            openConfirmModal(
+                'Excluir notinha?',
+                'Tem certeza que deseja apagar esta notinha?',
+                async () => {
+                    state.expenses = state.expenses.filter(exp => exp.id !== id);
+                    await saveState(false);
+                    renderAll();
+                    showToast('Notinha excluída.');
+                }
+            );
         }
 
         async function createNewRoom() {
-            openConfirm('Criar nova sala?', 'Abre uma sala nova e limpa com um novo link.', async () => {
-                roomId = 'sala-' + Math.random().toString(36).substring(2, 8);
-                state = { title: 'Rateio da Galera', people: [], expenses: [], updatedAt: Date.now() };
-                localStorage.setItem('rateio_github_room', roomId);
-                const u = new URL(window.location.href);
-                u.searchParams.set('sala', roomId);
-                u.hash = '';
-                window.history.replaceState(null, '', u.toString());
-                await saveState();
-                await connectFirebaseIfConfigured();
-                updateBadge();
-                renderAll();
-                showToast('Nova sala criada!');
-            });
+            openConfirmModal(
+                'Criar um novo rolezinho?',
+                'Isso criará uma sala nova e zerada com um novo código para outro rolê.',
+                async () => {
+                    roomId = 'role-' + Math.random().toString(36).substring(2, 8);
+                    state = {
+                        title: 'Rateio da Galera',
+                        people: [],
+                        expenses: [],
+                        updatedAt: Date.now()
+                    };
+                    localStorage.setItem('rateio_github_room', roomId);
+                    const url = new URL(window.location.href);
+                    url.searchParams.set('sala', roomId);
+                    url.hash = '';
+                    window.history.replaceState(null, '', url.toString());
+                    await saveState(false);
+                    await connectFirebaseIfConfigured();
+                    updateStatusBadge();
+                    renderAll();
+                    showToast('Novo rolezinho criado!');
+                }
+            );
         }
 
         function copyShareableLink() {
-            const u = new URL(window.location.href);
-            u.searchParams.set('sala', roomId);
+            const url = new URL(window.location.href);
+            url.searchParams.set('sala', roomId);
             const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
-            u.hash = hasContent ? `data=${encodeURIComponent(encodeState(state))}` : '';
-            copyText(u.toString(), 'Link copiado!');
+            url.hash = hasContent ? `data=${encodeURIComponent(encodeStateToBase64(state))}` : '';
+            copyTextToClipboard(url.toString(), 'Link com os dados copiado para compartilhar!');
         }
 
         function copyWhatsAppSummary() {
-            const { totalSpent, transfers } = calculateSettlements();
-            let txt = `🧾 *${state.title.toUpperCase()}*\n💰 *Total:* ${formatBRL(totalSpent)}\n`;
-            if (transfers.length > 0) {
-                txt += `\n💸 *ACERTOS:*\n`;
+            const { totalSpent, transfers } = calculateBalancesAndDirectDebts();
+            let text = `🧾 *${state.title.toUpperCase()}*\n`;
+            text += `💰 *Total Gasto:* ${formatCurrency(totalSpent)}\n`;
+            text += `━━━━━━━━━━━━━━━━━━━━\n`;
+
+            if (state.expenses.length > 0) {
+                text += `\n📋 *NOTINHAS LANÇADAS:*\n`;
+                state.expenses.forEach(exp => {
+                    const expTotal = (exp.items || []).reduce((acc, it) => acc + (parseFloat(it.amount) || 0), 0);
+                    text += `• *${exp.title}*: ${formatCurrency(expTotal)} _(pago por ${getPersonName(exp.payerId)})_\n`;
+                });
+                text += `\n━━━━━━━━━━━━━━━━━━━━\n`;
+            }
+
+            text += `\n💸 *ACERTO DE CONTAS (PIX DIRETO):*\n`;
+            if (transfers.length === 0) {
+                text += `_Nenhum pagamento pendente._\n`;
+            } else {
+                const groupedByDebtor = {};
                 transfers.forEach(t => {
-                    const pix = getPersonPix(t.to);
-                    txt += `• *${getPersonName(t.from)}* → *${getPersonName(t.to)}*: *${formatBRL(t.amount)}*${pix ? ` (PIX: \`${pix}\`)` : ''}\n`;
+                    if (!groupedByDebtor[t.from]) groupedByDebtor[t.from] = [];
+                    groupedByDebtor[t.from].push(t);
+                });
+
+                Object.keys(groupedByDebtor).forEach(debtorId => {
+                    text += `\n👤 *${getPersonName(debtorId)}* deve pagar:\n`;
+                    groupedByDebtor[debtorId].forEach(t => {
+                        const motivos = t.breakdown.map(b => b.expenseTitle).join(' + ');
+                        const toPix = getPersonPix(t.to);
+                        text += `   ↳ *${formatCurrency(t.amount)}* para *${getPersonName(t.to)}* _(${motivos})_\n`;
+                        if (toPix) text += `      🔑 PIX: \`${toPix}\`\n`;
+                    });
                 });
             }
-            copyText(txt, 'Resumo copiado para o WhatsApp!');
+
+            copyTextToClipboard(text, 'Resumo formatado copiado para o WhatsApp!');
         }
 
         function confirmClearAll() {
-            openConfirm('Limpar sala?', 'Apaga pessoas e notinhas desta sala.', async () => {
-                state = { title: 'Rateio da Galera', people: [], expenses: [], updatedAt: Date.now() };
-                await saveState();
-                renderAll();
-                showToast('Sala limpa!');
-            });
+            openConfirmModal(
+                'Limpar todos os dados desta sala?',
+                'Isso apagará todas as pessoas e notinhas desta sala. Deseja continuar?',
+                async () => {
+                    state = {
+                        title: 'Rateio da Galera',
+                        people: [],
+                        expenses: [],
+                        updatedAt: Date.now()
+                    };
+                    await saveState(false);
+                    renderAll();
+                    showToast('Sala limpa!');
+                }
+            );
         }
 
         function switchMobileTab(tab) {
-            ['people', 'expenses', 'settlement'].forEach(k => {
-                document.getElementById(`section-${k}`).classList.toggle('hidden', k !== tab);
-                document.getElementById(`tab-btn-${k}`).classList.toggle('tab-active', k === tab);
+            ['people', 'expenses', 'settlement'].forEach(key => {
+                document.getElementById(`section-${key}`).classList.toggle('hidden', key !== tab);
+                document.getElementById(`tab-btn-${key}`).classList.toggle('tab-active', key === tab);
             });
         }
 
-        window.copyText = copyText;
         window.closeConfirmModal = closeConfirmModal;
         window.saveEventTitle = saveEventTitle;
         window.openPersonModal = openPersonModal;
         window.closePersonModal = closePersonModal;
         window.handleSavePerson = handleSavePerson;
-        window.deletePerson = deletePerson;
+        window.handleDeletePerson = handleDeletePerson;
         window.openExpenseModal = openExpenseModal;
         window.closeExpenseModal = closeExpenseModal;
         window.addExpenseItemRow = addExpenseItemRow;
-        window.updateModalTotal = updateModalTotal;
+        window.removeExpenseItemRow = removeExpenseItemRow;
+        window.toggleRowParticipants = toggleRowParticipants;
+        window.updateModalExpenseTotal = updateModalExpenseTotal;
         window.handleSaveExpense = handleSaveExpense;
-        window.deleteExpense = deleteExpense;
+        window.handleDeleteExpense = handleDeleteExpense;
+        window.setSettlementDirection = setSettlementDirection;
+        window.renderSettlements = renderSettlements;
+        window.copyRecipientPix = copyRecipientPix;
         window.createNewRoom = createNewRoom;
         window.copyShareableLink = copyShareableLink;
         window.copyWhatsAppSummary = copyWhatsAppSummary;
         window.confirmClearAll = confirmClearAll;
         window.switchMobileTab = switchMobileTab;
-        window.renderSettlements = renderSettlements;
 
         window.addEventListener('DOMContentLoaded', async () => {
             roomId = getOrCreateRoomId();
-            loadInitialData();
-            updateBadge();
+            loadInitialState();
+            updateStatusBadge();
             renderAll();
             await connectFirebaseIfConfigured();
         });
