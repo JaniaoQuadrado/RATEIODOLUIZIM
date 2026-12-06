@@ -231,7 +231,7 @@
                         <i data-lucide="plus" class="w-3.5 h-3.5"></i>
                         Novo Rolezinho
                     </button>
-                    <button type="button" onclick="copyShareableLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition" title="Copia o link da sala com os dados para mandar no WhatsApp">
+                    <button type="button" onclick="copyShareableLink()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-xs transition" title="Copia o link da sala para mandar no WhatsApp">
                         <i data-lucide="link-2" class="w-3.5 h-3.5"></i>
                         Convidar Galera (Link)
                     </button>
@@ -365,9 +365,9 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { getFirestore, doc, setDoc, getDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
 
-        // Opcional: preencha aqui se quiser ativar sincronização ao vivo via Firestore
+        // Cole aqui as chaves do seu projeto no Firebase (Cloud Firestore)
         const FIREBASE_CONFIG = {
             apiKey: "",
             authDomain: "",
@@ -381,6 +381,7 @@
         let roomId = '';
         let unsubscribeRoom = null;
         let onlineMode = false;
+        let onlineStatusNote = 'Modo Link / Navegador';
         let isApplyingRemote = false;
         let settlementDirection = 'ALL'; // 'ALL' | 'PAY' | 'RECEIVE'
         let confirmCallback = null;
@@ -503,22 +504,35 @@
             };
         }
 
-        function loadInitialState() {
+        function extractEncodedDataFromLocation() {
+            try {
+                const url = new URL(window.location.href);
+                const fromQuery = url.searchParams.get('dados') || url.searchParams.get('data');
+                if (fromQuery) return fromQuery;
+            } catch (e) {}
+
             const hash = (window.location.hash || '').replace(/^#/, '');
             if (hash) {
                 const params = new URLSearchParams(hash);
-                const rawData = params.get('data');
-                if (rawData) {
-                    try {
-                        const decoded = decodeStateFromBase64(rawData);
-                        if (decoded) {
-                            state = decoded;
-                            localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
-                            return;
-                        }
-                    } catch (e) {}
-                }
+                const fromHash = params.get('data') || params.get('dados');
+                if (fromHash) return fromHash;
             }
+            return '';
+        }
+
+        function loadInitialState() {
+            const rawData = extractEncodedDataFromLocation();
+            if (rawData) {
+                try {
+                    const decoded = decodeStateFromBase64(rawData);
+                    if (decoded) {
+                        state = decoded;
+                        localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
+                        return;
+                    }
+                } catch (e) {}
+            }
+
             try {
                 const saved = localStorage.getItem(`rateio_github_${roomId}`);
                 if (saved) {
@@ -542,10 +556,10 @@
             if (!badge) return;
             if (onlineMode) {
                 badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2.5 py-0.5 rounded-full border border-emerald-200';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Online ao vivo • Firebase</span>`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span><span>Online ao vivo • Todos atualizam</span>`;
             } else {
                 badge.className = 'inline-flex items-center gap-1.5 text-[11px] font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full border border-amber-200';
-                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>Modo Link / Navegador</span>`;
+                badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400"></span><span>${escapeHtml(onlineStatusNote)}</span>`;
             }
         }
 
@@ -553,12 +567,25 @@
             state.updatedAt = Date.now();
             try {
                 localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
-                const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
-                if (hasContent) {
-                    const nextHash = `#data=${encodeURIComponent(encodeStateToBase64(state))}`;
-                    if (window.location.hash !== nextHash) {
-                        window.history.replaceState(null, '', nextHash);
+                const url = new URL(window.location.href);
+                url.searchParams.set('sala', roomId);
+                // Quando está online no Firestore, mantemos o link limpo só com ?sala=...
+                if (!onlineMode) {
+                    const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
+                    if (hasContent) {
+                        const encoded = encodeStateToBase64(state);
+                        url.searchParams.set('dados', encoded);
+                        url.hash = `data=${encodeURIComponent(encoded)}`;
+                    } else {
+                        url.searchParams.delete('dados');
+                        url.hash = '';
                     }
+                } else {
+                    url.searchParams.delete('dados');
+                    url.hash = '';
+                }
+                if (window.location.href !== url.toString()) {
+                    window.history.replaceState(null, '', url.toString());
                 }
             } catch (e) {}
 
@@ -573,51 +600,105 @@
                     });
                 } catch (e) {
                     console.warn('Erro ao gravar no Firestore:', e);
+                    onlineMode = false;
+                    onlineStatusNote = 'Sem permissão no Firestore (verifique Regras)';
+                    updateStatusBadge();
                 }
             }
 
             if (notify) showToast('Alterações salvas!');
         }
 
+        function applyRemoteSnapshotData(remote) {
+            if (!remote || typeof remote !== 'object') return;
+            const remoteUpdated = Number(remote.updatedAt) || 0;
+            const localUpdated = Number(state.updatedAt) || 0;
+
+            const remoteStr = JSON.stringify({
+                title: remote.title || 'Rateio da Galera',
+                people: Array.isArray(remote.people) ? remote.people : [],
+                expenses: Array.isArray(remote.expenses) ? remote.expenses : []
+            });
+            const localStr = JSON.stringify({
+                title: state.title || 'Rateio da Galera',
+                people: Array.isArray(state.people) ? state.people : [],
+                expenses: Array.isArray(state.expenses) ? state.expenses : []
+            });
+
+            if (remoteStr === localStr && remoteUpdated <= localUpdated) return;
+            if (remoteUpdated >= localUpdated) {
+                isApplyingRemote = true;
+                state = {
+                    title: remote.title || 'Rateio da Galera',
+                    people: Array.isArray(remote.people) ? remote.people : [],
+                    expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
+                    updatedAt: remoteUpdated || Date.now()
+                };
+                try {
+                    localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
+                } catch (e) {}
+                renderAll();
+                isApplyingRemote = false;
+            }
+        }
+
         async function connectFirebaseIfConfigured() {
             if (!FIREBASE_CONFIG.apiKey || !FIREBASE_CONFIG.projectId) {
                 onlineMode = false;
+                onlineStatusNote = 'Modo Link / Navegador';
                 updateStatusBadge();
                 return;
             }
             try {
                 const app = initializeApp(FIREBASE_CONFIG);
                 const auth = getAuth(app);
-                await signInAnonymously(auth);
+                try {
+                    await signInAnonymously(auth);
+                } catch (authErr) {
+                    // Se Anonymous Auth não estiver ativado, segue se as regras do Firestore permitirem
+                }
                 db = getFirestore(app);
+                const ref = doc(db, 'rateio_rooms', roomId);
+
+                // Testa leitura/gravação inicial para confirmar se o Firestore está acessível
+                const existingSnap = await getDoc(ref);
+                if (existingSnap.exists()) {
+                    applyRemoteSnapshotData(existingSnap.data());
+                } else if (state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera') {
+                    await setDoc(ref, {
+                        title: state.title,
+                        people: state.people,
+                        expenses: state.expenses,
+                        updatedAt: state.updatedAt || Date.now()
+                    });
+                }
+
                 onlineMode = true;
+                onlineStatusNote = 'Online ao vivo • Todos atualizam';
                 updateStatusBadge();
 
+                // Limpa ?dados=... da URL quando está sincronizando pela nuvem
+                try {
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.has('dados') || window.location.hash) {
+                        url.searchParams.delete('dados');
+                        url.hash = '';
+                        window.history.replaceState(null, '', url.toString());
+                    }
+                } catch (e) {}
+
                 if (typeof unsubscribeRoom === 'function') unsubscribeRoom();
-                const ref = doc(db, 'rateio_rooms', roomId);
                 unsubscribeRoom = onSnapshot(ref, (snap) => {
-                    if (!snap.exists()) {
-                        if (state.people.length > 0 || state.expenses.length > 0) saveState();
-                        return;
+                    if (snap.exists()) {
+                        applyRemoteSnapshotData(snap.data());
                     }
-                    const remote = snap.data();
-                    if (!remote) return;
-                    const remoteUpdated = Number(remote.updatedAt) || 0;
-                    if (remoteUpdated > (state.updatedAt || 0)) {
-                        isApplyingRemote = true;
-                        state = {
-                            title: remote.title || 'Rateio da Galera',
-                            people: Array.isArray(remote.people) ? remote.people : [],
-                            expenses: Array.isArray(remote.expenses) ? remote.expenses : [],
-                            updatedAt: remoteUpdated
-                        };
-                        localStorage.setItem(`rateio_github_${roomId}`, JSON.stringify(state));
-                        renderAll();
-                        isApplyingRemote = false;
-                    }
+                }, (snapErr) => {
+                    console.warn('Erro ao ouvir atualizações do Firestore:', snapErr);
                 });
             } catch (e) {
+                console.warn('Falha ao conectar no Firestore:', e);
                 onlineMode = false;
+                onlineStatusNote = 'Firestore não conectado (veja Regras/Config)';
                 updateStatusBadge();
             }
         }
@@ -1370,10 +1451,11 @@
                     localStorage.setItem('rateio_github_room', roomId);
                     const url = new URL(window.location.href);
                     url.searchParams.set('sala', roomId);
+                    url.searchParams.delete('dados');
                     url.hash = '';
                     window.history.replaceState(null, '', url.toString());
-                    await saveState(false);
                     await connectFirebaseIfConfigured();
+                    await saveState(false);
                     updateStatusBadge();
                     renderAll();
                     showToast('Novo rolezinho criado!');
@@ -1384,9 +1466,26 @@
         function copyShareableLink() {
             const url = new URL(window.location.href);
             url.searchParams.set('sala', roomId);
-            const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
-            url.hash = hasContent ? `data=${encodeURIComponent(encodeStateToBase64(state))}` : '';
-            copyTextToClipboard(url.toString(), 'Link com os dados copiado para compartilhar!');
+            if (!onlineMode) {
+                const hasContent = state.people.length > 0 || state.expenses.length > 0 || state.title !== 'Rateio da Galera';
+                if (hasContent) {
+                    const encoded = encodeStateToBase64(state);
+                    url.searchParams.set('dados', encoded);
+                    url.hash = `data=${encodeURIComponent(encoded)}`;
+                } else {
+                    url.searchParams.delete('dados');
+                    url.hash = '';
+                }
+            } else {
+                url.searchParams.delete('dados');
+                url.hash = '';
+            }
+            copyTextToClipboard(
+                url.toString(),
+                onlineMode
+                    ? 'Link da sala copiado! Quem abrir verá e editará ao vivo.'
+                    : 'Link com os dados copiado para compartilhar!'
+            );
         }
 
         function copyWhatsAppSummary() {
